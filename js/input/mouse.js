@@ -2,6 +2,7 @@
  mouse.js  --  state machine that turns mouse events in the stage-arc field into new position p and width w
 
  WHAT   create(hit) -> machine. hit = the hit test (hit_test.js hit), passed in because modules do not require each other.
+        The Auto Gain button ("agButton" from the hit test) is no handle: press, drag, wheel and double click on it change nothing.
         Every method returns the new { p, w } (both -1..1, the parameter domain; the caller scales to Position / Width) or
         null when nothing changed.
           down(x, y, mods, L, state)  press; L = arc_geom layout, state = { p, w, monoHidden }, mods = { alt }
@@ -67,7 +68,7 @@ function create(hit) {
     function down(x, y, mods, layout, state) {
         kind = null;
         var h = hit(layout, state, x, y);
-        if (h === "none") return null;
+        if (h === "none" || h === "agButton") return null;
         L = layout;
         cur = { p: state.p, w: state.w };
         if (h === "whiskerL" || h === "whiskerR") { kind = h; return null; }
@@ -101,7 +102,7 @@ function create(hit) {
     // dblclick(x, y, layout, state): reset what is under the mouse, see header.
     function dblclick(x, y, layout, state) {
         var h = hit(layout, state, x, y);
-        if (h === "none") return null;
+        if (h === "none" || h === "agButton") return null;
         if (h === "point") return { p: 0, w: state.w };
         if (h === "whiskerL" || h === "whiskerR") return { p: state.p, w: 1 };
         return { p: 0, w: 1 };
