@@ -1,0 +1,23 @@
+{
+  "tolerance": 1e-6,
+  "note": "Target auto-gain in dB (before the 50 ms slew) from p, w (-1..1), the slow input stats PL = <L^2>, PR = <R^2>, X = <L R> and the on / off switch. Expected values from an independent computation: Pout = trace(M C M^T) with M = [[gLL, gRL], [gLR, gRR]] (pan-law gains of p, w) and C = [[PL, X], [X, PR]]; dB = 10 log10(Pin / Pout) with Pin = PL + PR, clamped to +-6; 0 when Off or when Pin or Pout < 1e-10 (silence, exact cancellation). Physical statistics can never reach -6 dB (Pout <= 2 Pin, so the lowest reachable value is -3.0103 dB); the -6 case uses an impossible X > sqrt(PL PR) to exercise the clamp. Shared by test/autogain_test.js and test/sim/autogain_sim.py.",
+  "cases": [
+    {"name": "identity", "p": 0, "w": 1, "PL": 1, "PR": 0.5, "X": 0.3, "enabled": true, "db": 0.0},
+    {"name": "identity silence", "p": 0, "w": 1, "PL": 0, "PR": 0, "X": 0, "enabled": true, "db": 0.0},
+    {"name": "mono collapse uncorrelated", "p": 0, "w": 0, "PL": 1, "PR": 1, "X": 0, "enabled": true, "db": 0.0},
+    {"name": "mono collapse L = R", "p": 0, "w": 0, "PL": 1, "PR": 1, "X": 1, "enabled": true, "db": -3.010299957},
+    {"name": "mono collapse L = R unequal", "p": 0, "w": 0, "PL": 1, "PR": 0.25, "X": 0.5, "enabled": true, "db": -2.552725051},
+    {"name": "mono collapse L = -R cancels", "p": 0, "w": 0, "PL": 1, "PR": 1, "X": -1, "enabled": true, "db": 0.0},
+    {"name": "mono collapse near cancel clamps +6", "p": 0, "w": 0, "PL": 1, "PR": 1, "X": -0.999, "enabled": true, "db": 6.0},
+    {"name": "clamp -6 nonphysical X", "p": 0, "w": 0, "PL": 1, "PR": 1, "X": 3, "enabled": true, "db": -6.0},
+    {"name": "full swap", "p": 0, "w": -1, "PL": 1, "PR": 0.25, "X": 0.2, "enabled": true, "db": 0.0},
+    {"name": "half swap correlated", "p": 0, "w": -0.5, "PL": 1, "PR": 1, "X": 0.5, "enabled": true, "db": -1.314753911},
+    {"name": "half swap anti correlated", "p": 0, "w": -0.5, "PL": 1, "PR": 1, "X": -0.5, "enabled": true, "db": 1.894673381},
+    {"name": "narrow right", "p": 0.5, "w": 0.5, "PL": 1, "PR": 1, "X": 0.8, "enabled": true, "db": -1.947045087},
+    {"name": "offcentre generic", "p": 0.3, "w": 0.6, "PL": 0.8, "PR": 0.3, "X": 0.2, "enabled": true, "db": -0.841256976},
+    {"name": "clamp left edge", "p": -1, "w": 0.3, "PL": 1, "PR": 0.5, "X": 0.4, "enabled": true, "db": -1.814426208},
+    {"name": "silence", "p": 0.3, "w": 0.2, "PL": 0, "PR": 0, "X": 0, "enabled": true, "db": 0.0},
+    {"name": "Pin below floor", "p": 0, "w": 0, "PL": 1e-12, "PR": 1e-12, "X": 0, "enabled": true, "db": 0.0},
+    {"name": "Off", "p": 0.3, "w": 0, "PL": 1, "PR": 1, "X": 1, "enabled": false, "db": 0.0}
+  ]
+}
