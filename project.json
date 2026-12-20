@@ -21,8 +21,11 @@
     { "file": "test/field_hit_test.js", "ok": "FIELD HIT TEST OK" },
     { "file": "test/mouse_test.js", "ok": "MOUSE TEST OK" },
     { "file": "test/band_mix_test.js", "ok": "BAND MIX TEST OK" },
-    { "file": "test/particles_test.js", "ok": "PARTICLES TEST OK" }
+    { "file": "test/particles_test.js", "ok": "PARTICLES TEST OK" },
+    { "file": "test/feed_test.js", "ok": "FEED TEST OK" },
+    { "file": "test/arc_draw_test.js", "ok": "ARC DRAW TEST OK", "preload": ["test/mocks.js"] },
+    { "file": "test/particle_draw_test.js", "ok": "PARTICLE DRAW TEST OK", "preload": ["test/mocks.js"] }
   ],
   "regression": { "script": "test/regression.js", "golden": "test/golden/regression.json",
-                  "modes": ["dot", "bare"], "loader_modules": 2 }
+                  "modes": ["dot", "bare"], "loader_modules": 12 }
 }
