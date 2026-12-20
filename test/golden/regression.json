@@ -1,166 +1,551 @@
 {
  "bound": {
   "blits": 0,
-  "colors": 0,
+  "colors": 7,
   "frames": [
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    },
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    },
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    }
   ],
   "posts": [
-   "stereoSplit: bound buffer m (frames=16, channels=1)"
+   "stereoSplit: bound buffers m (frames=16) g"
   ],
-  "strokes": 0,
+  "strokes": 54,
   "surfaces": 0,
   "texts": [
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ]
+  ]
+ },
+ "grains": {
+  "blits": 0,
+  "colors": 7,
+  "frames": [
+   {
+    "h": "f04c1720",
+    "n": 165
+   },
+   {
+    "h": "8a7bf6c0",
+    "n": 165
+   },
+   {
+    "h": "d0bdbcf0",
+    "n": 155
+   }
+  ],
+  "posts": [
+   "stereoSplit: bound buffers m (frames=16) g"
+  ],
+  "strokes": 54,
+  "surfaces": 0,
+  "texts": [
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "INPUT"
+   ]
+  ]
+ },
+ "mono": {
+  "blits": 0,
+  "colors": 7,
+  "frames": [
+   {
+    "h": "598d3668",
+    "n": 147
+   },
+   {
+    "h": "feace109",
+    "n": 105
+   },
+   {
+    "h": "598d3668",
+    "n": 147
+   }
+  ],
+  "posts": [
+   "stereoSplit: bound buffers m (frames=16) g"
+  ],
+  "strokes": 49,
+  "surfaces": 0,
+  "texts": [
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "MONO",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ]
+  ]
+ },
+ "mouse": {
+  "blits": 0,
+  "colors": 8,
+  "frames": [
+   {
+    "h": "98b1b348",
+    "n": 147
+   },
+   {
+    "h": "4cec2584",
+    "n": 147
+   },
+   {
+    "h": "4cec2584",
+    "n": 147
+   },
+   {
+    "h": "963981e0",
+    "n": 147
+   },
+   {
+    "h": "598d3668",
+    "n": 147
+   }
+  ],
+  "out": [
+   "1 position 24.999999999999996",
+   "1 width 90",
+   "1 position -5.000000000000001",
+   "1 width 30.000000000000004",
+   "1 position 0",
+   "1 width 100"
+  ],
+  "posts": [
+   "stereoSplit: bound buffers m (frames=16) g",
+   "stereoSplit: onwheel 296.7763273076828 53.58400017893797 0 -2"
+  ],
+  "strokes": 90,
+  "surfaces": 0,
+  "texts": [
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ]
+  ]
+ },
+ "params": {
+  "blits": 0,
+  "colors": 8,
+  "frames": [
+   {
+    "h": "598d3668",
+    "n": 147
+   },
+   {
+    "h": "11fd6474",
+    "n": 147
+   },
+   {
+    "h": "8fba15f0",
+    "n": 159
+   },
+   {
+    "h": "4dd1ade0",
+    "n": 147
+   },
+   {
+    "h": "af1ad4d1",
+    "n": 147
+   }
+  ],
+  "posts": [
+   "stereoSplit: bound buffers m (frames=16) g"
+  ],
+  "strokes": 91,
+  "surfaces": 0,
+  "texts": [
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "L/R SWAP",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
+   ],
+   [
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "INPUT"
    ]
   ]
  },
  "resize": {
   "blits": 0,
-  "colors": 0,
+  "colors": 7,
   "frames": [
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    },
    {
-    "h": "b667560c",
-    "n": 8
+    "h": "24bf40dc",
+    "n": 147
    },
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    }
   ],
   "posts": [
-   "stereoSplit: bound buffer m (frames=16, channels=1)"
+   "stereoSplit: bound buffers m (frames=16) g"
   ],
-  "strokes": 0,
+  "strokes": 54,
   "surfaces": 0,
   "texts": [
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ]
   ]
  },
  "theme": {
   "blits": 0,
-  "colors": 0,
+  "colors": 13,
   "frames": [
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    },
    {
-    "h": "fec981bc",
-    "n": 8
+    "h": "8130ae04",
+    "n": 147
    },
    {
-    "h": "822789b8",
-    "n": 8
+    "h": "8fa2476c",
+    "n": 147
    },
    {
-    "h": "822789b8",
-    "n": 8
+    "h": "8fa2476c",
+    "n": 147
    }
   ],
   "out": [
    "0 live_control_bg",
-   "0 live_control_fg"
+   "0 live_control_fg",
+   "0 live_value_arc",
+   "0 live_control_selection"
   ],
   "posts": [
-   "stereoSplit: bound buffer m (frames=16, channels=1)"
+   "stereoSplit: bound buffers m (frames=16) g"
   ],
-  "strokes": 0,
+  "strokes": 72,
   "surfaces": 0,
   "texts": [
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ]
   ]
  },
  "unbound": {
   "blits": 0,
-  "colors": 0,
+  "colors": 7,
   "frames": [
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    },
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    }
   ],
   "posts": [],
-  "strokes": 0,
+  "strokes": 36,
   "surfaces": 0,
   "texts": [
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ]
   ]
  },
  "unknown_buffer": {
   "blits": 0,
-  "colors": 0,
+  "colors": 7,
   "frames": [
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    },
    {
-    "h": "02c5d98c",
-    "n": 8
+    "h": "598d3668",
+    "n": 147
    }
   ],
   "posts": [
    "stereoSplit: buffers() failed: Error: no such buffer nope"
   ],
-  "strokes": 0,
+  "strokes": 36,
   "surfaces": 0,
   "texts": [
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ],
    [
-    "stereoSplit"
+    "+1 mono",
+    "0 wide",
+    "-1 anti",
+    "L",
+    "R",
+    "L",
+    "R",
+    "OUTPUT"
    ]
   ]
  }
