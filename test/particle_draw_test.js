@@ -1,5 +1,5 @@
-// particle_draw_test.js - jsc unit test for js/field/particle_draw.js (particle pool -> small squares on the arc)
-// What: one square per living particle at its field position, colours snapped to 16 steps, same-colour particles share a
+// particle_draw_test.js - jsc unit test for js/field/particle_draw.js (particle pool -> small round dots on the arc)
+// What: one dot (move_to + full arc, area equal to the size-edge square) per living particle at its field position, colours snapped to 16 steps, same-colour particles share a
 //       fill, alpha fades, nothing drawn for an empty pool.
 // Why:  the particles are the main picture of the device; their position mapping must equal the point / whisker mapping.
 // Run:  jsc test/mocks.js test/particle_draw_test.js -- <project root>   (tools/run_tests.py does this). Prints "PARTICLE DRAW TEST OK".
@@ -32,10 +32,22 @@ var p = pool();
 p.spawn({ pos: 0.5, corr: 0.5, eLow: 0.1, eMid: 0, eHigh: 0 });
 p.spawn({ pos: -0.5, corr: -0.5, eLow: 0.1, eMid: 0, eHigh: 0 });
 var c = draw(p);
-check(count(c, "rectangle") === 2, "one square per particle: " + count(c, "rectangle"));
+check(count(c, "arc") === 2, "one dot per particle: " + count(c, "arc"));
+check(count(c, "rectangle") === 0, "no squares: " + count(c, "rectangle"));
+check(count(c, "move_to") === 2, "each dot starts its own sub-path (no connecting lines): " + count(c, "move_to"));
 check(count(c, "fill") === 1, "same colour and alpha share one fill: " + count(c, "fill"));
 var q = L.fieldPoint(0.5, 0.5);
-check(c.some(function (l) { return l.indexOf("rectangle ") === 0 && Math.abs(Number(l.split(" ")[1]) + Number(l.split(" ")[3]) / 2 - q.x) < 1e-3; }), "square centred on the field point");
+var arcQ = c.filter(function (l) { return l.indexOf("arc ") === 0 && Math.abs(Number(l.split(" ")[1]) - q.x) < 1e-3 && Math.abs(Number(l.split(" ")[2]) - q.y) < 1e-3; })[0];
+check(!!arcQ, "dot centred on the field point");
+if (arcQ) {
+    var f = arcQ.split(" ").map(Number);
+    check(Math.abs(f[4]) < 1e-9 && Math.abs(f[5] - 2 * Math.PI) < 1e-4, "full circle 0..2pi: " + arcQ);
+    var mi = c.indexOf(arcQ) - 1, mv = c[mi].split(" ").map(Number);
+    check(c[mi].indexOf("move_to ") === 0 && Math.abs(mv[1] - (f[1] + f[3])) < 1e-3 && Math.abs(mv[2] - f[2]) < 1e-3, "move_to the arc start point right before the arc: " + c[mi]);
+    var sizes = []; p.forEachAlive(function (v) { sizes.push(v.size * L.rm / 135); });
+    var rWant = sizes[0] / Math.sqrt(Math.PI);
+    check(Math.abs(f[3] - rWant) < 1e-3, "radius gives the area of the size-edge square: " + f[3] + " vs " + rWant);
+}
 check(c.some(function (l) { return l.indexOf("set_source_rgba 1 0 0 ") === 0; }), "low band only = red");
 
 // different colours -> different fills; quantised: two near colours share a bucket
