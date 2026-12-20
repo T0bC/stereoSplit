@@ -3,19 +3,22 @@
 
  WHAT   The stereo scope, the whole device UI: the Band Mix particles of the OUTPUT analysis on the stage arc, the position
         point and the two width whiskers on a frame outside the rim, small overlays (band legend, MONO / L/R SWAP chips,
-        Auto Gain button, value readout while a handle is hovered or held). Mouse gestures change Position / Width.
+        Auto Gain button, info icon, value readout while a handle is hovered or held, a tooltip after the mouse rests on
+        an element). Mouse gestures change Position / Width; hovering writes the element's help into Live's Info View.
  WHY    The code is split by concern. THIS file keeps only what must be a v8ui global: the message handlers called from
         the patch, the Max mouse handlers, the state they set and the paint() order. Everything else lives in modules
         (loaded with require, see loadModule):
           js/core/prims.js            drawing primitives          js/field/arc_geom.js     layout, position <-> pixel
           js/field/arc_draw.js        grid, track, cone           js/field/hit_test.js     what is under the mouse
           js/field/handle_draw.js     arc, whiskers, tags, point  js/field/overlay_draw.js legend, chips, readout
-          js/field/particle_draw.js   particle squares            js/field/particles.js    particle pool
+          js/field/particle_draw.js   particle dots                js/field/particles.js    particle pool
           js/field/feed.js            buffers -> pool + mono      js/input/mouse.js        gestures -> p, w
-          js/input/gestures.js        events -> state + outlet
+          js/input/gestures.js        events -> state + outlet    js/input/info_view.js    help -> Info View
+          js/input/hover_help.js      hover -> help + tooltip
+          js/field/tooltip_draw.js    tooltip plate               js/model/tooltip_model.js tooltip timing
           js/model/pan_model.js       p, w -> channel pans        js/model/mono_detect.js  mono hysteresis
           js/model/grain_reader.js    grain ring decoder          js/model/readout.js      "2L · 25 %" text
-          js/color/band_mix.js        particle colour
+          js/model/help_text.js       hover help strings          js/color/band_mix.js     particle colour
  MODULE LOADING: loadModule(sub, name) tries require("./<sub>/<name>") (verified in Live), then require("<name>") as a
         fallback. If both fail: Console line "stereoSplit: could not load module <name>" and the view shows a hint.
  PARAMETERS: Position and Width are Live parameters (live.numbox in the patch). The view never owns them: a gesture sends
@@ -29,10 +32,12 @@
    theme                     request the theme colours (outlet 0 -> live.colors, replies come back as `<token> r g b a`)
    setPosition <v>           Position parameter value, -50..50       setWidth <v>   Width parameter value, -100..100 %
    setAutoGain <0|1>         Auto Gain parameter value (stored in state, repaints)
+   update <0|1>              a newer release exists: the info icon gets a red dot
  The Auto Gain button on the scope (under the L/R SWAP chip) shows the gain applied now (meta frame 12); a press sends
  `autogain <0|1>` (inverted state) out of outlet 1 and the parameter echoes the new value back through setAutoGain.
+ A click on the info icon sends `about 1` out of outlet 1 (info_icon.js opens the page).
  v8ui handlers: onresize, onclick, ondrag, ondblclick, onidle, onidleout, onwheel.
- Outlets: 0 colour token names for live.colors · 1 `position <v>` / `width <v>` / `autogain <0|1>` to the parameters.
+ Outlets: 0 colour token names for live.colors · 1 `position <v>` / `width <v>` / `autogain <0|1>` / `about 1`.
 */
 
 "use strict";
@@ -89,7 +94,12 @@ var mOverlay = loadModule("js/field", "overlay_draw.js");
 var mReadout = loadModule("js/model", "readout.js");
 var mMouse = loadModule("js/input", "mouse.js");
 var mGest = loadModule("js/input", "gestures.js");
-var modulesOk = !!(mPrims && mPan && mMono && mReader && mBand && mGeom && mHit && mParticles && mFeed && mArcDraw && mPartDraw && mHandleDraw && mOverlay && mReadout && mMouse && mGest);
+var mHelp = loadModule("js/model", "help_text.js");
+var mTipModel = loadModule("js/model", "tooltip_model.js");
+var mTipDraw = loadModule("js/field", "tooltip_draw.js");
+var mInfoView = loadModule("js/input", "info_view.js");
+var mHover = loadModule("js/input", "hover_help.js");
+var modulesOk = !!(mPrims && mPan && mMono && mReader && mBand && mGeom && mHit && mParticles && mFeed && mArcDraw && mPartDraw && mHandleDraw && mOverlay && mReadout && mMouse && mGest && mHelp && mTipModel && mTipDraw && mInfoView && mHover);
 if (DEBUG && loadedVia.length > 0) post(tag + ": modules loaded via " + loadedVia.join(", ") + "\n");
 
 var BURST = 6;              // particles per analysis grain (dense cloud like the design mockup)
@@ -97,6 +107,8 @@ var OUT_PATH = 1;           // the scope always shows the output grains (path 1 
 
 // per-view objects made by the modules (null if a module is missing -> paint shows a hint)
 var pool = null, mono = null, feed = null, gest = null, arcView = null, particleView = null, handleView = null, overlayView = null;
+var tipView = null, hoverHelp = null;
+var viewBox = (this && this.box) ? this.box : null;   // this v8ui's own box (Info View attributes); null in tests / browser
 if (modulesOk) {
     pool = mParticles.createPool({ capacity: 2048, lifeMs: 900, jitter: 0.015, perGrain: BURST, bandMix: mBand.bandMix, rng: mFeed.seededRng(1) });
     mono = mMono.createMonoDetect();
@@ -105,21 +117,24 @@ if (modulesOk) {
     handleView = mHandleDraw.create(mPrims, mPan.pan);
     overlayView = mOverlay.create({ primaries: [mBand.PRIMARY_LOW, mBand.PRIMARY_MID, mBand.PRIMARY_HIGH], format: mReadout.format, agFormat: mReadout.autoGainText });
     particleView = mPartDraw.create(mBand.quantize);
+    tipView = mTipDraw.create();
+    hoverHelp = mHover.create({ help: mHelp.get, update: function () { return state.update; }, info: mInfoView.create(viewBox), tip: mTipModel.create() });
 }
 
 // ---------------------------------------------------------------- state
 // Theme tokens asked from live.colors and their fallbacks (used until the replies arrive)
-var TOKENS = ["live_control_bg", "live_control_fg", "live_value_arc", "live_control_selection", "live_lcd_bg"];
+var TOKENS = ["live_control_bg", "live_control_fg", "live_value_arc", "live_control_selection", "live_lcd_bg", "live_record"];
 var colors = {
     live_control_bg: [0.2, 0.2, 0.2, 1],
     live_control_fg: [0.8, 0.8, 0.8, 1],
     live_value_arc: [0.35, 0.7, 1, 1],              // L / R swap colour (blue / cyan in the default theme)
     live_control_selection: [1, 0.6, 0.24, 1],      // accent: what live.tab paints for its active item (orange)
-    live_lcd_bg: [0.07, 0.07, 0.07, 1]              // field background: the dark display colour (near black)
+    live_lcd_bg: [0.07, 0.07, 0.07, 1],             // field background: the dark display colour (near black)
+    live_record: [1, 0.333, 0.349, 1]               // update dot on the info icon (red)
 };
 var bufMeta = null;         // Buffer object of the meta buffer, null = not bound
 var bufGrains = null;       // Buffer object of the grain ring, null = not bound
-var state = { p: 0, w: 1, autoGain: 1 }; // position and width in the parameter domain -1..1, Auto Gain 0 / 1 (defaults = the parameter defaults)
+var state = { p: 0, w: 1, autoGain: 1, update: 0 }; // position and width in the parameter domain -1..1, Auto Gain 0 / 1 (defaults = the parameter defaults), update 1 = newer release
 var lastFrame = 0;          // Date.now() of the previous frame
 var layoutBox = null;       // cached arc layout and the size it was made for
 
@@ -127,7 +142,8 @@ var layoutBox = null;       // cached arc layout and the size it was made for
 if (modulesOk) {
     gest = mGest.create({
         mouse: mMouse.create(mHit.hit), hit: mHit.hit, layout: arcLayout, state: state, monoHidden: function () { return mono.isMono(); },
-        send: function (name, v) { outlet(1, name, v); }, redraw: function () { mgraphics.redraw(); }
+        send: function (name, v) { outlet(1, name, v); }, redraw: function () { mgraphics.redraw(); },
+        hover: hoverHelp.hover, leave: hoverHelp.leave, press: hoverHelp.press
     });
 }
 
@@ -188,12 +204,19 @@ function setAutoGain(v) {
     mgraphics.redraw();
 }
 
+// update(v): `update <0|1>` from the release check: a newer release exists (1) -> red dot on the info icon.
+function update(v) {
+    state.update = Number(v) ? 1 : 0;
+    mgraphics.redraw();
+}
+
 // bang(): one frame from the qmetro: read the analysis, then repaint.
 function bang() {
     var now = Date.now();
     var dt = lastFrame > 0 ? Math.min(100, Math.max(0, now - lastFrame)) : 0;
     lastFrame = now;
     if (feed) feed.update(bufMeta, bufGrains, OUT_PATH, dt);
+    if (hoverHelp) hoverHelp.tick(dt);
     mgraphics.redraw();
 }
 
@@ -244,19 +267,21 @@ onwheel.local = 1;
 // ---------------------------------------------------------------- painting
 // palette(): the theme colours under the names the drawing modules use.
 function palette() {
-    return { bg: colors.live_lcd_bg, fg: colors.live_control_fg, accent: colors.live_control_selection, swap: colors.live_value_arc };
+    return { bg: colors.live_lcd_bg, fg: colors.live_control_fg, accent: colors.live_control_selection, swap: colors.live_value_arc, record: colors.live_record };
 }
 
 // paint(): grid + cone, particles, handles, overlays. A module that failed to load -> hint only.
 function paint() {
     if (!modulesOk) { paintBroken(); return; }
     var g = mgraphics, L = arcLayout(), pal = palette();
-    var scene = { p: state.p, w: state.w, mono: mono.isMono(), hot: gest.hot(), autoGain: state.autoGain, gainDb: feed.gainDb(), agHover: gest.overButton() };
+    var scene = { p: state.p, w: state.w, mono: mono.isMono(), hot: gest.hot(), autoGain: state.autoGain, gainDb: feed.gainDb(), agHover: gest.overButton(), update: state.update };
     arcView.drawBase(g, L, pal);
     arcView.drawSector(g, L, scene, pal);
     particleView.draw(g, L, pool);
     handleView.draw(g, L, scene, pal);
     overlayView.draw(g, L, scene, pal);
+    var tip = hoverHelp.tooltip();
+    if (tip) tipView.draw(g, L, tip, pal, overlayView.readoutBox(g, L, scene));
 }
 
 // paintBroken(): a module could not be loaded -> themed background + a hint (details are in the Console).
