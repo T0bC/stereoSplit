@@ -9,7 +9,7 @@
  * Why:  the release number lives only here (VERSION). Offline, 404 (no public release), bad JSON or
  *       any other error = no mark, and nothing is printed. Device loading is never blocked (async request).
  * Inlet: `check` (device ready) starts / joins the check, `poll` (qmetro, every 2 s) looks for the result.
- * Outlet 0: `update <0|1>` (1 = a newer release exists) for the icon and the strip dot.
+ * Outlet 0: `update <0|1>` (1 = a newer release exists) for the scope (red dot on its info icon) and info_icon.js (which URL a click opens).
  * Outlet 1: 1 = start the poll qmetro, 0 = stop it.
  */
 
