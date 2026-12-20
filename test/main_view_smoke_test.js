@@ -145,7 +145,7 @@ check(params() === "" && state.w === 0.5, "wheel without a held point does nothi
 q = at(0, 1); onclick(q.x, q.y, 1, 0, 0, 0, 0);
 onwheel(q.x, q.y, 0, 2);
 sent = params();
-check(sent === "1 width 60", "wheel while held: width 60 %: " + sent);
+check(sent === "1 width 70", "wheel while held: width 70 % (2 notches x 10 %): " + sent);
 ondrag(q.x, q.y, 0, 0, 0, 0, 0);
 
 // --- whisker drag changes the width only, Alt moves one whisker
