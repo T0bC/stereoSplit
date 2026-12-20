@@ -8,8 +8,12 @@
         after internal refactors.
  WHY    A refactor must be invisible: identical commands = identical picture.
  SCENARIOS
-   unbound          paint before buffers() (placeholder, default size)
-   bound            meta buffer bound, repeated frames and bang
+   unbound          paint before buffers() (arc without particles, default size)
+   bound            buffers bound, repeated frames and bang
+   params           setPosition / setWidth / viewpath messages move the point, whiskers and badge
+   grains           new grains in the ring become particles (output path, then input path)
+   mono             input correlation near 1 for a while hides the whiskers
+   mouse            drag the point, drag a whisker, wheel while held, double click (parameter values sent out)
    resize           sizes 420 x 169 -> 212 x 100 -> 420 x 169
    theme            theme request (token names on the outlet), replies change the colours, unknown token ignored
    unknown_buffer   buffers() with a buffer that does not exist (one Console error line, paint still works)
@@ -36,7 +40,7 @@ function begin() {
 }
 
 // bind(): send the buffers message (as the patch does at loadbang)
-function bind() { buffers("m"); }
+function bind() { buffers("m", "g"); }
 
 // frame(): paint once, record the frame
 function frame() {
@@ -66,6 +70,16 @@ function run(name, fn) {
     try { fn(); finish(name); }
     catch (e) { RESULTS[name] = { error: String(e) + " " + (e && e.stack ? String(e.stack).split("\n")[0] : "") }; }
 }
+
+// ticking(fn): run fn with a Date.now that advances 33 ms per call (frames age the particles), then restore it
+function ticking(fn) {
+    var saved = Date.now, t = 1000000;
+    Date.now = function () { t += 33; return t; };
+    try { fn(); } finally { Date.now = saved; }
+}
+
+// pt(pos, corr): pixel of a field position in the 420 x 169 layout
+function pt(pos, corr) { return mGeom.layout(420, 169).fieldPoint(pos, corr); }
 
 // Loader failure check (require mode "none": no module can be found): every message and paint must still run
 // without an exception; the Console gets one "could not load module" line per module.
@@ -111,6 +125,56 @@ run("unknown_buffer", function () {
     begin();
     buffers("nope");
     frame(); frame();
+});
+
+run("params", function () {
+    begin(); bind();
+    frame();
+    setPosition(-25); frame();
+    setWidth(-60); frame();            // swapped: swap colour + badge
+    setPosition(50); setWidth(0); frame();
+    viewpath(0); frame();
+});
+
+run("grains", function () {
+    begin(); bind();
+    ticking(function () {
+        FX.put(3, 512); FX.put(2, 0); bang();
+        for (var s = 0; s < 6; s++) {
+            FX.grain(s, 1, -0.6 + s * 0.2, 0.5 - s * 0.2, 0.1, 0.02 * s, 0.001);
+            FX.grain(s, 0, 0.1 * s, 0.9, 0.001, 0.02, 0.1);
+        }
+        FX.put(2, 6); bang(); frame();
+        bang(); frame();
+        viewpath(0); FX.put(2, 12); bang(); frame();
+    });
+});
+
+run("mono", function () {
+    begin(); bind();
+    ticking(function () {
+        FX.put(5, 0.1); FX.put(6, 0.1); FX.put(7, 0.995);
+        frame();
+        for (var i = 0; i < 12; i++) bang();
+        frame();
+        FX.put(7, 0.5);
+        for (i = 0; i < 6; i++) bang();
+        frame();
+    });
+});
+
+run("mouse", function () {
+    begin(); bind();
+    var q = pt(0, 1);
+    onclick(q.x, q.y, 1, 0, 0, 0, 0);
+    q = pt(0.5, 1); ondrag(q.x, q.y, 1, 0, 0, 0, 0); frame();
+    onwheel(q.x, q.y, 0, 2); frame();
+    ondrag(q.x, q.y, 0, 0, 0, 0, 0);
+    onidle(q.x, q.y); frame(); onidleout();
+    q = pt(1, 1); onclick(q.x, q.y, 1, 0, 0, 0, 0);
+    q = pt(0.2, 1); ondrag(q.x, q.y, 1, 0, 0, 1, 0); frame();       // Alt: one whisker
+    ondrag(q.x, q.y, 0, 0, 0, 0, 0);
+    q = pt(0.3, 0); ondblclick(q.x, q.y, 1, 0, 0, 0, 0); frame();
 });
 
 print("@@RESULT@@" + JSON.stringify({ mode: TEST.reqMode, loader: Object.keys(LOADER), results: RESULTS }));
