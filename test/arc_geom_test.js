@@ -111,6 +111,11 @@ var tc = geom.tags(L, 0.1, 0.1 + 0.2 / L.span);
 check(tc.L.x < tc.R.x, "tags stay ordered by the whisker positions");
 check(L.tags(-0.5, 0.5).L.x === tg.L.x, "layout.tags = tags");
 
+// --- Auto Gain button rect: 13 px high, 20 px from the top, right edge at the chip edge (24 px room for the info icon)
+var Lb = geom.layout(392, 161);
+check(Lb.agButton.y === 20 && Lb.agButton.h === 13 && Lb.agButton.w === 60 && Lb.agButton.x + Lb.agButton.w === 392 - 24, "agButton rect: " + JSON.stringify(Lb.agButton));
+check(Lb.chipRight === 392 - 24, "chipRight: " + Lb.chipRight);
+
 if (fails.length) {
     print("ARC GEOM TEST FAILED (" + fails.length + " of " + nChecks + " checks):");
     fails.forEach(function (f) { print("  " + f); });
