@@ -12,6 +12,9 @@ A Max for Live audio effect for Ableton Live 12: place a stereo source anywhere 
     + Narrow, offset or mirror a stereo source without a second track.
     + Negative width swaps left and right; each channel stops at hard left / right.
     + Smooth, click-free parameter changes.
+- **Auto Gain:** keeps the loudness steady while you change Position / Width, so before / after comparisons are fair (on by default).
+    + The gain is predicted from the pan settings and the input, so it reacts instantly; it glides smoothly and stays within +-6 dB.
+    + The button on the scope shows the gain currently applied.
 
 ### Stage view
 
@@ -32,6 +35,7 @@ A Max for Live audio effect for Ableton Live 12: place a stereo source anywhere 
 |---|---|
 | Position | Where the source sits, 50L .. C .. 50R. Automatable. |
 | Width | Spread of the two channels, -100 .. 100 %; 100 % = unchanged, 0 % = mono, negative = left / right swapped. Automatable. |
+| Auto Gain | Button under L/R SWAP: On (filled) keeps the loudness steady and shows the applied gain in dB; Off = no compensation. Automatable. |
 
 ## Requirements
 
