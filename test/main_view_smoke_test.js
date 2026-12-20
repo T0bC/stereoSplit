@@ -92,7 +92,35 @@ check(state.p === -0.4 && state.w === 0.5, "setPosition / setWidth scale to -1..
 check(TEST.out.length === 0, "messages from the parameters send nothing out (no feedback loop)");
 setPosition("x"); setWidth(500);
 check(state.p === -0.4 && state.w === 1, "bad value ignored, width clamped");
+setAutoGain(0);
+check(state.autoGain === 0 && TEST.out.length === 0, "setAutoGain(0) stored, sends nothing out");
+setAutoGain("x"); setAutoGain(1);
+check(state.autoGain === 1, "setAutoGain: bad value ignored, 1 stored");
 setPosition(0); setWidth(100);
+
+// --- Auto Gain button: shows the applied dB, a press toggles through outlet 1 only (state follows setAutoGain)
+FX.put(12, -1.84); bang(); repaint();
+check(texts().indexOf("AG -1.8 dB") >= 0 && texts().indexOf("AUTO GAIN") < 0, "On: button shows meta frame 12: " + texts().join("|"));
+setAutoGain(0); repaint();
+check(texts().indexOf("AUTO GAIN") >= 0 && texts().indexOf("AG -1.8 dB") < 0, "Off: button reads AUTO GAIN");
+setAutoGain(1);
+var ab = L0().agButton, bx = ab.x + ab.w / 2, by = ab.y + ab.h / 2;
+TEST.out = []; setPosition(10); setWidth(70);
+onclick(bx, by, 1, 0, 0, 0, 0);
+check(TEST.out.join("|") === "1 autogain 0", "press on the button while On sends autogain 0: " + TEST.out.join("|"));
+check(state.autoGain === 1, "the view does not change autoGain itself");
+check(gest.held() === null && state.p === 0.2 && state.w === 0.7, "button press grabs nothing and moves nothing");
+TEST.out = [];
+ondrag(bx - 60, by + 40, 1, 0, 0, 0, 0); ondrag(bx - 60, by + 40, 0, 0, 0, 0, 0); ondblclick(bx, by);
+check(TEST.out.length === 0 && state.p === 0.2 && state.w === 0.7, "drag after the press and double click do nothing: " + TEST.out.join("|"));
+setAutoGain(0); onclick(bx, by, 1, 0, 0, 0, 0);
+check(TEST.out.join("|") === "1 autogain 1", "press while Off sends autogain 1: " + TEST.out.join("|"));
+onclick(ab.x - 2, by, 1, 0, 0, 0, 0); ondrag(0, 0, 0, 0, 0, 0, 0);
+check(TEST.out.join("|") === "1 autogain 1|1 position " + (state.p * 50), "a press beside the button is the field again");
+TEST.out = []; setAutoGain(1);
+onidle(bx, by); repaint();
+check(gest.hot() === null && texts().filter(function (t) { return t.indexOf("\u00b7") >= 0; }).length === 0, "hovering the button shows no handle readout");
+onidleout(); FX.put(12, 0); setPosition(0); setWidth(100);
 
 // --- mouse: grab the point, drag, release
 var q = at(0, 1);
