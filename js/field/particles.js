@@ -11,7 +11,8 @@
           pos, corr  field position in the PARAMETER domain, -1..1 (pos = stereo position, corr = correlation);
                      the drawing layer maps them to pixels, jx / jy are a small offset in the same units
           r, g, b    Band Mix colour (0..1) of the grain      level   loudness 0..1 (see levelOf)
-          alpha      opacity now = (1 - age)^1.5 * (0.4 + 0.6 * level): quiet grains stay visible but faint
+          alpha      opacity now = fade(age) * (0.4 + 0.6 * level): quiet grains stay visible but faint; fade = 1 for the
+                     first 62 % of the life, then a smooth fall to 0 over the last 38 %
           size       edge length in px at the reference field size = 1.8 + 1.5 * level
           age        0 (new) .. 1 (gone)
  GRAIN  { pos, corr, eLow, eMid, eHigh, seq? }  e* = mean-square band energies. seq = running grain number from the
@@ -37,6 +38,7 @@ var ALPHA_FLOOR = 0.4;     // opacity of the quietest visible grain
 var ALPHA_RANGE = 0.6;     // added opacity at full level
 var SIZE_MIN = 1.8;
 var SIZE_RANGE = 1.5;
+var HOLD = 0.62;           // fraction of the life at full opacity; the rest is the fade-out
 var CEIL_DB = -12;         // mean-square energy at or above this (dB) is full level
 
 // clamp(x, lo, hi): x limited to [lo, hi].
@@ -50,9 +52,17 @@ function levelOf(energy, floorDb) {
     return clamp((10 * Math.log(energy) / Math.LN10 - f) / (CEIL_DB - f), 0, 1);
 }
 
-// alphaAt(level, age): opacity of a particle of this level at age 0..1 (fades monotonically to 0).
+// fadeAt(age): 1 until age HOLD, then a smoothstep fall to 0 at age 1 (crisp dots for most of their life).
+function fadeAt(age) {
+    if (age <= HOLD) return 1;
+    var t = (age - HOLD) / (1 - HOLD);
+    if (t >= 1) return 0;
+    return 1 - t * t * (3 - 2 * t);
+}
+
+// alphaAt(level, age): opacity of a particle of this level at age 0..1 (constant, then fades to 0 near the end).
 function alphaAt(level, age) {
-    return Math.pow(1 - age, 1.5) * (ALPHA_FLOOR + ALPHA_RANGE * level);
+    return fadeAt(age) * (ALPHA_FLOOR + ALPHA_RANGE * level);
 }
 
 // sizeOf(level): particle edge in px at the reference field size.
