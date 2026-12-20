@@ -1,14 +1,15 @@
 {
   "boxes": [
-    {"box": {"hidden": 0, "id": "obj-20", "maxclass": "comment", "numinlets": 1, "numoutlets": 0, "patching_rect": [700, 250, 460, 34], "text": "MAIN VIEW: v8ui main_view.js draws the device view (placeholder: themed background + name), redrawn ~30 fps by the qmetro (started by the setup trigger); its colours come from live.colors"}},
+    {"box": {"hidden": 0, "id": "obj-20", "maxclass": "comment", "numinlets": 1, "numoutlets": 0, "patching_rect": [700, 250, 460, 34], "text": "MAIN VIEW: v8ui main_view.js draws the stage arc (grid, particles of the input or output path, whiskers, point) and handles the mouse; redrawn ~30 fps by the qmetro (started by the setup trigger); colours come from live.colors. Outlet 1 sends `position <v>` / `width <v>` (see CONTROLS); the inlet gets setPosition / setWidth / viewpath"}},
     {"box": {"id": "obj-21", "maxclass": "newobj", "numinlets": 2, "numoutlets": 1, "patching_rect": [700.0, 295.0, 70.0, 22.0], "text": "qmetro 33", "outlettype": ["bang"]}},
-    {"box": {"filename": "main_view.js", "id": "obj-22", "maxclass": "v8ui", "numinlets": 1, "numoutlets": 1, "outlettype": [""], "parameter_enable": 0, "patching_rect": [700.0, 330.0, 210.0, 84.0], "presentation": 1, "presentation_rect": [2.0, 2.0, 300.0, 150.0], "textfile": {"filename": "main_view.js", "flags": 0, "embed": 0, "autowatch": 1}, "varname": "mainView", "annotation": "Frequency grid with peak meters for the main input (L / R) and the sidechain input (L / R). Hover for frequency and level.", "hint": "Frequency grid with peak meters for the main input (L / R) and the sidechain input (L / R). Hover for frequency and level."}},
+    {"box": {"filename": "main_view.js", "id": "obj-22", "maxclass": "v8ui", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0, "patching_rect": [700.0, 330.0, 210.0, 84.0], "presentation": 1, "presentation_rect": [4.0, 4.0, 360.0, 161.0], "textfile": {"filename": "main_view.js", "flags": 0, "embed": 0, "autowatch": 1}, "varname": "mainView", "annotation": "Stereo field: the point is the stereo position, the two whiskers on the rim are where the left and right input channels are panned. Drag the point to move the image, drag a whisker to change the width (past the other whisker swaps left and right), mouse wheel while the point is held widens or narrows, double click resets. Particles show the input or output signal (colour = low / mid / high).", "hint": "Stereo field: the point is the stereo position, the two whiskers on the rim are where the left and right input channels are panned. Drag the point to move the image, drag a whisker to change the width (past the other whisker swaps left and right), mouse wheel while the point is held widens or narrows, double click resets. Particles show the input or output signal (colour = low / mid / high)."}},
     {"box": {"id": "obj-23", "maxclass": "newobj", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "bang"], "patching_rect": [960.0, 330.0, 110.0, 22.0], "text": "live.colors"}}
   ],
   "lines": [
     {"patchline": {"source": ["obj-21", 0], "destination": ["obj-22", 0]}},
     {"patchline": {"source": ["obj-22", 0], "destination": ["obj-23", 0]}},
     {"patchline": {"source": ["obj-23", 0], "destination": ["obj-22", 0]}},
-    {"patchline": {"source": ["obj-23", 1], "destination": ["obj-16", 0]}}
+    {"patchline": {"source": ["obj-23", 1], "destination": ["obj-16", 0]}},
+    {"patchline": {"source": ["obj-22", 1], "destination": ["obj-73", 0]}}
   ]
 }
