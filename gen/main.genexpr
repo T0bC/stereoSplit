@@ -1,33 +1,79 @@
-// main.genexpr  --  stereoSplit gen~ entry (codebox body): pass-through + peak-hold meters
+// main.genexpr  --  stereoSplit gen~ entry (codebox body): split pan, output peak meters, stereo analysis of input and output
 //
-// WHAT   Passes the main audio through unchanged (in1 / in2 -> out1 / out2) and measures two peak-hold levels:
-//        main L / R (in1 / in2). Every 256 samples they are written, linear, into the meta buffer (Buffer metaBuf):
-//          frame 0 main peak L   frame 1 main peak R   frame 4 sample rate   frames 2, 3, 5..15 unused
+// WHAT   Pans the input L and R channels independently (gen/lib/split_pan.genexpr: smoothed Position / Width -> four
+//        constant-power gains) and analyses BOTH stereo pairs, the input (in1 / in2) and the output (panOutL / panOutR):
+//          slow stats (gen/lib/stereo_stats.genexpr, 300 ms), 3-band powers (gen/lib/bands.genexpr, 300 / 3000 Hz) and one
+//          grain per 256 samples (gen/lib/grains.genexpr: position, correlation, band energies).
+//        Every 256 samples (the grain tick) these are published, linear, into two buffers:
+//        Meta buffer metaBuf (16 frames x 1 ch):
+//          0 output peak L   1 output peak R   2 grain write index (next slot to write)   3 grain ring size (slots)
+//          4 sample rate     5 input PL   6 input PR   7 input correlation   8 output PL   9 output PR   10 output correlation
+//          11 grain window (samples)   12..15 unused
+//          (PL, PR = slow mean power of L / R; correlation = X / sqrt(PL PR), 1 for silence / mono-like)
+//        Grain buffer grainBuf (5120 frames x 1 ch, 512 slots of 10 frames): frame = slot * 10 + path * 5 + field, path 0 = input,
+//          1 = output, field 0 position, 1 correlation, 2 eLow, 3 eMid, 4 eHigh (see gen/lib/grains.genexpr;
+//          js/model/grain_reader.js decodes it).
 //        A peak is held until a higher one arrives and then decays exponentially (Param meterDecayMs = time constant).
-//        main_view.js reads the buffer and draws the bars.
-// WHY    Smallest complete gen~ part: shows the declaration block, the buffer name binding and the poke style, and is
-//        the place to add DSP.
+//        main_view.js reads the buffers.
+// WHY    Main file of the gen~: holds the declarations and wires the blocks (pan, analysis, meter) in signal order.
 // INPUTS  in1, in2 main audio left / right (plugin~ outlets 0 / 1).
 //        gen~ therefore has 2 inlets (inlet 1 also takes messages) and 2 outlets.
-// OUTPUTS out1, out2 main audio left / right (-> plugout~)
-// BUFFERS Buffer metaBuf is bound by the message "metaBuf <buffer name>" to gen~ inlet 1 (the patch sends
-//        "metaBuf ---meta" at loadbang, the same way as the buffer names of the first device built with this template).
+//        Messages to inlet 1: "panPos <-50..50>" (Position, 50L..50R), "panWidth <-100..100>" (Width in percent,
+//        negative = L / R swapped), "metaBuf <buffer name>", "grainBuf <buffer name>".
+// OUTPUTS out1, out2 panned audio left / right (-> plugout~). Position 0 / Width 100 = unchanged input.
+// BUFFERS The buffers are bound by the messages "metaBuf <name>" and "grainBuf <name>" to gen~ inlet 1 (the patch sends
+//        "metaBuf ---meta" and "grainBuf ---grains" at loadbang, the same way as the buffer names of the first device
+//        built with this template).
 // HOW IT IS USED  tools/amxd.py pack pastes this file into the codebox at the line "// @include gen/main.genexpr".
 //        GenExpr rules that apply: declarations (Param / Buffer / History / Data / Delay) stay in THIS file, in one block
 //        at the top; part files under gen/lib contain code only and are pasted with an include line at the place where
 //        their code must run (see their headers). Function definitions must come before every statement and declaration
-//        (none are needed here; put them at the very top of this file if you add some).
+//        (gen/lib/stereo_funcs.genexpr, the first line below). The analysis parts run twice: the include without
+//        "as" is the input pair, "as out" the output pair (suffix O on the names that carry the instance token).
 // Written in the declaration / buffer / poke style of duckScope's analysis and meter parts; not yet loaded in Max.
 
+// @include gen/lib/stereo_funcs.genexpr
+
+Param panPos(0);           // Position -50..50 (50L..50R), scaled to -1..1 in split_pan
+Param panWidth(100);       // Width -100..100 percent, negative = swapped, scaled to -1..1 in split_pan
 Param meterDecayMs(300);   // peak decay time constant in ms
 Buffer metaBuf;            // 16 frames x 1 ch, see the header
+Buffer grainBuf;           // 5120 frames x 1 ch, see the header
+
+History smP(0);            // smoothed Position / Width (-1..1); start at the defaults so loading does not fade
+History smW(1);
+History smCoef(0.001);     // one-pole smoothing coefficient (20 ms), set when the sample rate is known
+History smSrLast(-1);      // sample rate the smoothing coefficient was computed for (-1 = none yet)
 
 History mDecay(0.999);     // per-sample decay factor of the held peaks
 History mSrLast(-1);       // sample rate the decay factor was computed for (-1 = none yet)
 History mDecLast(-1);      // meterDecayMs the decay factor was computed for
-History pkL(0);            // held peaks (linear): main L / R
+History pkL(0);            // held output peaks (linear): L / R
 History pkR(0);
-History mCnt(0);           // samples since the last buffer write
+
+History grCnt(0);          // samples since the last grain tick
+History grIdx(0);          // grain slot to write next (0..511)
+History stCoef(0.001);     // 300 ms averaging coefficient of the slow stats, set when the sample rate is known
+History stSrLast(-1);      // sample rate the stats coefficient was computed for
+Data bdC(16);              // band split coefficients: 4 sections x (b0, b1, a1, a2)
+History bdSrLast(-1);      // sample rate the band coefficients were computed for
+
+// per analysed pair (input without suffix, output with suffix O): stats, band filter states, grain window sums
+// @instance begin
+History stPL@@(0);         // slow mean power L / R, cross term, correlation
+History stPR@@(0);
+History stX@@(0);
+History stCorr@@(1);
+Data bdZ@@(32);            // band filter states (2 channels x 4 sections x 2 biquads x 2)
+Data bdV@@(4);             // band filter section outputs (scratch)
+History grSL@@(0);         // grain window sums: L^2, R^2, L R, low / mid / high band power
+History grSR@@(0);
+History grSX@@(0);
+History grELo@@(0);
+History grEMid@@(0);
+History grEHi@@(0);
+// @instance end
+// @instance-decls out
 
 // decay factor, only when the sample rate or the time constant changed
 if (samplerate != mSrLast || meterDecayMs != mDecLast) {
@@ -36,19 +82,55 @@ if (samplerate != mSrLast || meterDecayMs != mDecLast) {
     mDecLast = meterDecayMs;
 }
 
-// pass-through
-out1 = in1;
-out2 = in2;
+// split pan: in1 / in2 -> panOutL / panOutR
+// @include gen/lib/split_pan.genexpr
+out1 = panOutL;
+out2 = panOutR;
 
-// peak hold: a higher sample replaces the held value, otherwise it decays
-pkL = max(abs(in1), pkL * mDecay);
-pkR = max(abs(in2), pkR * mDecay);
+// peak hold of the output: a higher sample replaces the held value, otherwise it decays
+pkL = max(abs(panOutL), pkL * mDecay);
+pkR = max(abs(panOutR), pkR * mDecay);
 
-// publish every 256 samples
-mCnt = mCnt + 1;
-if (mCnt >= 256) {
+// analysis inputs: input pair and output pair; grain window of 256 samples closes when grTick = 1
+anL = in1;
+anR = in2;
+grPath = 0;
+anLO = panOutL;
+anRO = panOutR;
+grPathO = 1;
+grWin = 256;
+grCnt = grCnt + 1;
+grTick = 0;
+if (grCnt >= grWin) {
+    grTick = 1;
+    grCnt = 0;
+}
+
+// stats, band powers, grains of the input pair, then the output pair
+// @include gen/lib/stereo_stats.genexpr
+// @include gen/lib/bands.genexpr
+// @include gen/lib/grains.genexpr
+// @include gen/lib/stereo_stats.genexpr as out
+// @include gen/lib/bands.genexpr as out
+// @include gen/lib/grains.genexpr as out
+
+// publish at the grain tick: the grain slot advances after both pairs have written it
+if (grTick > 0.5) {
+    grNext = grIdx + 1;
+    if (grNext >= 512) {
+        grNext = 0;
+    }
+    grIdx = grNext;
     poke(metaBuf, pkL, 0, 0);
     poke(metaBuf, pkR, 1, 0);
+    poke(metaBuf, grNext, 2, 0);
+    poke(metaBuf, 512, 3, 0);
     poke(metaBuf, samplerate, 4, 0);
-    mCnt = 0;
+    poke(metaBuf, stPL, 5, 0);
+    poke(metaBuf, stPR, 6, 0);
+    poke(metaBuf, stCorr, 7, 0);
+    poke(metaBuf, stPLO, 8, 0);
+    poke(metaBuf, stPRO, 9, 0);
+    poke(metaBuf, stCorrO, 10, 0);
+    poke(metaBuf, grWin, 11, 0);
 }
