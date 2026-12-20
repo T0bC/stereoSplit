@@ -16,6 +16,7 @@
     { "file": "test/pan_model_test.js", "ok": "PAN MODEL TEST OK" },
     { "file": "test/stereo_math_test.js", "ok": "STEREO MATH TEST OK" },
     { "file": "test/mono_detect_test.js", "ok": "MONO DETECT TEST OK" },
+    { "file": "test/readout_test.js", "ok": "READOUT TEST OK" },
     { "file": "test/grain_reader_test.js", "ok": "GRAIN READER TEST OK" },
     { "file": "test/arc_geom_test.js", "ok": "ARC GEOM TEST OK" },
     { "file": "test/field_hit_test.js", "ok": "FIELD HIT TEST OK" },
@@ -24,8 +25,11 @@
     { "file": "test/particles_test.js", "ok": "PARTICLES TEST OK" },
     { "file": "test/feed_test.js", "ok": "FEED TEST OK" },
     { "file": "test/arc_draw_test.js", "ok": "ARC DRAW TEST OK", "preload": ["test/mocks.js"] },
-    { "file": "test/particle_draw_test.js", "ok": "PARTICLE DRAW TEST OK", "preload": ["test/mocks.js"] }
+    { "file": "test/particle_draw_test.js", "ok": "PARTICLE DRAW TEST OK", "preload": ["test/mocks.js"] },
+    { "file": "test/colour_chain_test.js", "ok": "COLOUR CHAIN TEST OK", "preload": ["test/mocks.js"] },
+    { "file": "test/handle_draw_test.js", "ok": "HANDLE DRAW TEST OK", "preload": ["test/mocks.js"] },
+    { "file": "test/overlay_draw_test.js", "ok": "OVERLAY DRAW TEST OK", "preload": ["test/mocks.js"] }
   ],
   "regression": { "script": "test/regression.js", "golden": "test/golden/regression.json",
-                  "modes": ["dot", "bare"], "loader_modules": 12 }
+                  "modes": ["dot", "bare"], "loader_modules": 16 }
 }
