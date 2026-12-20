@@ -1,10 +1,11 @@
 /*
  prims.js  --  small drawing / formatting helpers shared by the view modules
 
- WHAT   fillRect (solid rectangle), label (small text), hline / vline (1 px lines) on a drawing context, and fmtDb (dB text).
+ WHAT   fillRect (solid rectangle), label (small text), hline / vline (1 px lines) on a drawing context, fmtDb (dB text),
+        and the themed-colour helpers setc (colour with an alpha factor), text (aligned text), line and arcLine (strokes).
  WHY    View modules need the same few primitives; a module they can all use without requiring each other
         (main_view.js passes this module to them, factory pattern create(prims)).
- API    module.exports = { fillRect, label, hline, vline, fmtDb }; g = a drawing context (mgraphics or an offscreen MGraphics).
+ API    module.exports = { fillRect, label, hline, vline, fmtDb, setc, text, line, arcLine }; g = a drawing context (mgraphics or an offscreen MGraphics).
 */
 
 "use strict";
@@ -51,6 +52,38 @@ function fmtDb(db) {
     return (db === null || db === undefined || db < -120) ? "-inf" : db.toFixed(1) + " dB";
 }
 
+// setc(g, c, a): source colour c ([r, g, b, a]) with its alpha multiplied by a (default 1).
+function setc(g, c, a) {
+    g.set_source_rgba(c[0], c[1], c[2], c[3] * (a === undefined ? 1 : a));
+}
+
+// text(g, str, x, y, size, c, a, align): text with its baseline at y, left (default) / right / center aligned at x.
+function text(g, str, x, y, size, c, a, align) {
+    g.select_font_face("Ableton Sans Medium Regular");
+    g.set_font_size(size);
+    setc(g, c, a);
+    var tw = align === "left" || !align ? 0 : g.text_measure(str)[0];
+    g.move_to(align === "center" ? x - tw / 2 : x - tw, y);
+    g.show_text(str);
+}
+
+// line(g, x1, y1, x2, y2, width, c, a): one stroked segment.
+function line(g, x1, y1, x2, y2, width, c, a) {
+    setc(g, c, a);
+    g.set_line_width(width);
+    g.move_to(x1, y1);
+    g.line_to(x2, y2);
+    g.stroke();
+}
+
+// arcLine(g, cx, cy, r, t0, t1, width, c, a): stroked circle arc around (cx, cy), angles in radians from straight up.
+function arcLine(g, cx, cy, r, t0, t1, width, c, a) {
+    setc(g, c, a);
+    g.set_line_width(width);
+    g.arc(cx, cy, r, t0 - Math.PI / 2, t1 - Math.PI / 2);
+    g.stroke();
+}
+
 if (typeof module !== "undefined") {
-    module.exports = { fillRect: fillRect, label: label, hline: hline, vline: vline, fmtDb: fmtDb };
+    module.exports = { fillRect: fillRect, label: label, hline: hline, vline: vline, fmtDb: fmtDb, setc: setc, text: text, line: line, arcLine: arcLine };
 }
