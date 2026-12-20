@@ -3,7 +3,7 @@
 
  WHAT   Provides the non-drawing globals the device's v8ui scripts expect from Max: Buffer (buffer~ access over plain
         arrays), require() / module (CommonJS loader reading the embedded module sources), post / outlet / autowatch /
-        outlets and small Dict / File stubs; SHIM.attach, takeDirty and guardHandlers.
+        outlets and small Dict / File stubs, the view's own `box` (Info View messages -> SHIM.onBox); SHIM.attach, takeDirty and guardHandlers.
  WHY    The device code is loaded unchanged, so the host API it calls has to exist in the page.
  USAGE  Load after shim.js and before the device scripts. SHIM.attach(canvas, w, h) binds the canvas and sizes it for
         the device pixel ratio; SHIM.store[name] = { frames, chans, d: [Float64Array per channel] } holds the buffers;
@@ -53,6 +53,14 @@
         if (SHIM.outlets.length > 200) SHIM.outlets.shift();
         if (typeof SHIM.onOutlet === "function") SHIM.onOutlet(Array.prototype.slice.call(arguments));
     }
+
+    // box: the view's own patcher box (`this.box`). message("annotation_name" | "annotation", text) is the Info View
+    // text of the hovered element; the page follows it through SHIM.onBox(name, text).
+    var box = {
+        message: function (name, text) {
+            if (typeof SHIM.onBox === "function") SHIM.onBox(String(name), String(text));
+        }
+    };
 
     var cache = {};
 
@@ -106,6 +114,7 @@
         });
     };
 
+    root.box = box;
     root.Buffer = Buffer;
     root.Dict = Dict;
     root.File = File;
