@@ -1,0 +1,33 @@
+// stereo_funcs.genexpr  --  gen~ part: position and correlation formulas of a stereo pair, as functions
+//
+// WHAT   stereoPos(pl, pr)       position -1 (hard L) .. 1 (hard R) from the channel powers pl = <L^2>, pr = <R^2>:
+//                                theta = atan2(sqrt(pr), sqrt(pl)), position = 4 theta / pi - 1 (the inverse of the pan
+//                                law: a mono signal panned to v reads back v); 0 when pl + pr < 1e-10 (silence).
+//        stereoCorr(pl, pr, x)   correlation x / sqrt(pl pr) of the pair, x = <L R>, limited to -1..1; 1 when pl + pr <
+//                                1e-10 (silence) or when one channel is more than 80 dB below the other
+//                                (pl pr <= 1e-8 (pl + pr)^2): a single source counts as mono.
+// WHY    The slow stats (gen/lib/stereo_stats.genexpr) and the grain writer (gen/lib/grains.genexpr) use the same
+//        two formulas; js/model/stereo_math.js mirrors them (both checked against test/analysis_cases.json).
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/stereo_funcs.genexpr
+//        stands, at the very top of gen/main.genexpr (GenExpr wants functions before every statement and
+//        declaration). The functions use only their arguments and local variables.
+
+// stereoPos(pl, pr): position from the channel powers
+stereoPos(pl, pr) {
+    r = 0;
+    if (pl + pr >= 1e-10) {
+        r = atan2(sqrt(pr), sqrt(pl)) * 1.2732395447351628 - 1;
+    }
+    return r;
+}
+
+// stereoCorr(pl, pr, x): correlation from the channel powers and the cross term
+stereoCorr(pl, pr, x) {
+    tot = pl + pr;
+    r = 1;
+    if (tot >= 1e-10 && pl * pr > 1e-8 * tot * tot) {
+        r = clamp(x / sqrt(pl * pr), -1, 1);
+    }
+    return r;
+}
