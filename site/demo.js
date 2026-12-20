@@ -11,6 +11,7 @@
         device/main_view.js, demo_model.js (as window.DEMO_MODEL) and the data files' loader to run first.
  HOOKS  window.DEMO: init(), select(id), play(on), setParams(position -50..50, width -100..100), setAutoGain(0|1), seek(sec),
         recordStep(ms) (page opened with #record: the clock is virtual and advances only through recordStep), state.
+        A click on the view's info icon opens the release page in a new tab (Live: the same through info_icon.js).
         ui.js builds the page around it and sets DEMO.onChange (a parameter changed) / DEMO.onSignal (data loaded).
 */
 
@@ -21,13 +22,14 @@
     var FRAME_MS = 1000 / 30;           // paint rate of the device (a 30 fps metro)
     var MAX_GRAINS = 96;                // most grains one step may write (a long pause must not burst)
     var WARM_GRAINS = 110;              // grains played silently after a seek so the slow statistics are settled (0.64 s)
+    var ABOUT_URL = "https://github.com/T0bC/stereoSplit/releases/latest";   // what the view's info icon opens (Live: info_icon.js)
     var IDS = ["pad", "mono", "drums", "anti"];
 
     var REC = /record/.test((root.location && root.location.hash) || "");
     var vnow = 1000;                    // virtual clock in ms (recording mode only)
     var D = {
         id: "pad", sig: null, playing: true, cursor: 0, acc: 0, last: -1, ring: 0, lastPaint: 0,
-        model: null, drag: false, started: false, params: { position: 0, width: 100, autoGain: 1 }, onChange: null, onSignal: null
+        model: null, drag: false, started: false, params: { position: 0, width: 100, autoGain: 1 }, onChange: null, onSignal: null, about: false
     };
 
     // clock(): demo time in ms; real time normally, the virtual clock while recording.
@@ -119,10 +121,12 @@
         applyParams(true);
     }
 
-    // onOutlet(a): messages the view sends out: outlet 1 carries the parameter values of the mouse gestures.
+    // onOutlet(a): messages the view sends out: outlet 1 carries the parameter values of the mouse gestures and
+    // `about 1` (a click on the info icon; the page opens the release page when the button is released).
     function onOutlet(a) {
         if (a[0] !== 1) return;
         var v = Number(a[2]);
+        if (a[1] === "about") { D.about = !!v; return; }
         if (a[1] === "position") D.params.position = v;
         else if (a[1] === "width") D.params.width = v;
         else if (a[1] === "autogain") { D.params.autoGain = v ? 1 : 0; applyParams(true); return; }
@@ -182,6 +186,7 @@
             D.drag = false;
             var m = mouseXY(e, canvas);
             root.ondrag(m[0], m[1], 0, 0, 0, 0, 0);
+            if (D.about) { D.about = false; root.open(ABOUT_URL, "_blank", "noopener"); }
         };
         canvas.addEventListener("pointerup", up);
         canvas.addEventListener("pointercancel", up);
