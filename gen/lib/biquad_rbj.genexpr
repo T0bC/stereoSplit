@@ -1,0 +1,99 @@
+// biquad_rbj.genexpr  --  gen~ part: Linkwitz-Riley crossover from cascaded RBJ biquads (stereo, 12 / 24 / 48 dB per octave)
+//
+// WHAT   Splits a stereo input into a low band (bqLoL / bqLoR) and a high band (bqHiL / bqHiR) at bqXover Hz (clamped 40..500).
+//        Four cascaded RBJ-cookbook biquads (transposed direct form II) per LP / HP path; stage 1 always runs, stage 2 for
+//        24 + 48 dB, stages 3 + 4 for 48 dB. Every stage is computed every sample and an inactive stage is bypassed on its
+//        output, so the states stay warm when the slope changes. The coefficients are recomputed only when the cut-off
+//        frequency, the sample rate or the slope changed. LR2 (12 dB): the high band is polarity-inverted so that LP + HP sums flat.
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/biquad_rbj.genexpr
+//        stands in gen/main.genexpr (as a whole line of its own, after the inputs are set).
+//        Inputs (set before the include): bqInL, bqInR = signal; bqXover = cut-off in Hz; bqSlopeIn = 0 (12 dB), 1 (24 dB),
+//        2 (48 dB).
+//        Outputs: bqLoL, bqLoR, bqHiL, bqHiR (assigned at the top level of the codebox).
+//        Declarations that must be in gen/main.genexpr (code only here):
+//          History, initial value -1:  bqFcLast bqSrLast bqSlLast
+//          History, initial value 0, coefficients:  bqCA_a1 bqCA_a2 bqCA_hb0 bqCA_hb1 bqCA_hb2 bqCA_lb0 bqCA_lb1 bqCA_lb2 bqCB_a1 bqCB_a2 bqCB_hb0 bqCB_hb1 bqCB_hb2 bqCB_lb0 bqCB_lb1 bqCB_lb2
+//          History, initial value 0, filter states (one History each, written as History name(0) one per line in the codebox):
+//            bqLp1Lz1 bqLp1Lz2 bqLp1Rz1 bqLp1Rz2 bqLp2Lz1 bqLp2Lz2 bqLp2Rz1 bqLp2Rz2 bqLp3Lz1 bqLp3Lz2 bqLp3Rz1 bqLp3Rz2 bqLp4Lz1 bqLp4Lz2 bqLp4Rz1 bqLp4Rz2
+//            bqHp1Lz1 bqHp1Lz2 bqHp1Rz1 bqHp1Rz2 bqHp2Lz1 bqHp2Lz2 bqHp2Rz1 bqHp2Rz2 bqHp3Lz1 bqHp3Lz2 bqHp3Rz1 bqHp3Rz2 bqHp4Lz1 bqHp4Lz2 bqHp4Rz1 bqHp4Rz2
+// Copied from the crossover of gen/ducker.genexpr in duckScope; the variables are renamed (dk -> bq), the Linear
+// (FFT) replacement lines are not part of it.
+// Verified in duckScope; not yet loaded in the template.
+
+// slope index bqSlope: 0 = 12 dB (LR2), 1 = 24 dB (LR4), 2 = 48 dB (LR8); anything >= 2.5 maps to 1
+bqSlope = (bqSlopeIn < 0.5) ? 0 : ((bqSlopeIn < 1.5) ? 1 : ((bqSlopeIn < 2.5) ? 2 : 1));
+// coefficients (RBJ cookbook), only when fc, the sample rate or the slope changed.
+// Set A = stages 1 + 3 (Q 0.5 / 0.7071 / 0.5412 for 12 / 24 / 48 dB), set B = stages 2 + 4 (Q 0.7071 / 0.7071 / 1.3066; unused at 12 dB)
+bqFc = clamp(bqXover, 40, 500);
+if (bqFc != bqFcLast || samplerate != bqSrLast || bqSlope != bqSlLast) {
+    bqW0 = 6.283185307179586 * bqFc / samplerate;
+    bqCs = cos(bqW0);
+    bqSn = sin(bqW0);
+    bqQa = (bqSlope == 0) ? 0.5 : ((bqSlope == 1) ? 0.7071067811865476 : 0.5411961001461969);
+    bqQb = (bqSlope == 2) ? 1.3065629648763766 : 0.7071067811865476;
+    bqAl = bqSn / (2 * bqQa);
+    bqA0 = 1 + bqAl;
+    bqCA_lb0 = (1 - bqCs) * 0.5 / bqA0;
+    bqCA_lb1 = (1 - bqCs) / bqA0;
+    bqCA_lb2 = bqCA_lb0;
+    bqCA_hb0 = (1 + bqCs) * 0.5 / bqA0;
+    bqCA_hb1 = -(1 + bqCs) / bqA0;
+    bqCA_hb2 = bqCA_hb0;
+    bqCA_a1 = -2 * bqCs / bqA0;
+    bqCA_a2 = (1 - bqAl) / bqA0;
+    bqAl = bqSn / (2 * bqQb);
+    bqA0 = 1 + bqAl;
+    bqCB_lb0 = (1 - bqCs) * 0.5 / bqA0;
+    bqCB_lb1 = (1 - bqCs) / bqA0;
+    bqCB_lb2 = bqCB_lb0;
+    bqCB_hb0 = (1 + bqCs) * 0.5 / bqA0;
+    bqCB_hb1 = -(1 + bqCs) / bqA0;
+    bqCB_hb2 = bqCB_hb0;
+    bqCB_a1 = -2 * bqCs / bqA0;
+    bqCB_a2 = (1 - bqAl) / bqA0;
+    bqFcLast = bqFc;
+    bqSrLast = samplerate;
+    bqSlLast = bqSlope;
+}
+// filters on the delayed input: 4 cascaded TDF2 stages per path (LP L, LP R, HP L, HP R). Stage 1 always active; stage 2 for
+// 24 + 48 dB (bqEn2); stages 3 + 4 for 48 dB only (bqEn3). EVERY stage is computed every sample (cheap), an inactive stage's output is
+// replaced by its input (ternary), so the states of inactive stages stay warm on their (still filtered) input when the slope changes.
+bqEn2 = (bqSlope >= 0.5) ? 1 : 0;
+bqEn3 = (bqSlope > 1.5) ? 1 : 0;
+bqR1 = bqCA_lb0 * bqInL + bqLp1Lz1;  bqLp1Lz1 = bqCA_lb1 * bqInL - bqCA_a1 * bqR1 + bqLp1Lz2;  bqLp1Lz2 = bqCA_lb2 * bqInL - bqCA_a2 * bqR1;
+bqR2 = bqCB_lb0 * bqR1 + bqLp2Lz1;  bqLp2Lz1 = bqCB_lb1 * bqR1 - bqCB_a1 * bqR2 + bqLp2Lz2;  bqLp2Lz2 = bqCB_lb2 * bqR1 - bqCB_a2 * bqR2;
+bqY2 = (bqEn2 > 0.5) ? bqR2 : bqR1;
+bqR3 = bqCA_lb0 * bqY2 + bqLp3Lz1;  bqLp3Lz1 = bqCA_lb1 * bqY2 - bqCA_a1 * bqR3 + bqLp3Lz2;  bqLp3Lz2 = bqCA_lb2 * bqY2 - bqCA_a2 * bqR3;
+bqY3 = (bqEn3 > 0.5) ? bqR3 : bqY2;
+bqR4 = bqCB_lb0 * bqY3 + bqLp4Lz1;  bqLp4Lz1 = bqCB_lb1 * bqY3 - bqCB_a1 * bqR4 + bqLp4Lz2;  bqLp4Lz2 = bqCB_lb2 * bqY3 - bqCB_a2 * bqR4;
+bqY4 = (bqEn3 > 0.5) ? bqR4 : bqY3;
+bqLoL = bqY4;
+bqR1 = bqCA_lb0 * bqInR + bqLp1Rz1;  bqLp1Rz1 = bqCA_lb1 * bqInR - bqCA_a1 * bqR1 + bqLp1Rz2;  bqLp1Rz2 = bqCA_lb2 * bqInR - bqCA_a2 * bqR1;
+bqR2 = bqCB_lb0 * bqR1 + bqLp2Rz1;  bqLp2Rz1 = bqCB_lb1 * bqR1 - bqCB_a1 * bqR2 + bqLp2Rz2;  bqLp2Rz2 = bqCB_lb2 * bqR1 - bqCB_a2 * bqR2;
+bqY2 = (bqEn2 > 0.5) ? bqR2 : bqR1;
+bqR3 = bqCA_lb0 * bqY2 + bqLp3Rz1;  bqLp3Rz1 = bqCA_lb1 * bqY2 - bqCA_a1 * bqR3 + bqLp3Rz2;  bqLp3Rz2 = bqCA_lb2 * bqY2 - bqCA_a2 * bqR3;
+bqY3 = (bqEn3 > 0.5) ? bqR3 : bqY2;
+bqR4 = bqCB_lb0 * bqY3 + bqLp4Rz1;  bqLp4Rz1 = bqCB_lb1 * bqY3 - bqCB_a1 * bqR4 + bqLp4Rz2;  bqLp4Rz2 = bqCB_lb2 * bqY3 - bqCB_a2 * bqR4;
+bqY4 = (bqEn3 > 0.5) ? bqR4 : bqY3;
+bqLoR = bqY4;
+bqR1 = bqCA_hb0 * bqInL + bqHp1Lz1;  bqHp1Lz1 = bqCA_hb1 * bqInL - bqCA_a1 * bqR1 + bqHp1Lz2;  bqHp1Lz2 = bqCA_hb2 * bqInL - bqCA_a2 * bqR1;
+bqR2 = bqCB_hb0 * bqR1 + bqHp2Lz1;  bqHp2Lz1 = bqCB_hb1 * bqR1 - bqCB_a1 * bqR2 + bqHp2Lz2;  bqHp2Lz2 = bqCB_hb2 * bqR1 - bqCB_a2 * bqR2;
+bqY2 = (bqEn2 > 0.5) ? bqR2 : bqR1;
+bqR3 = bqCA_hb0 * bqY2 + bqHp3Lz1;  bqHp3Lz1 = bqCA_hb1 * bqY2 - bqCA_a1 * bqR3 + bqHp3Lz2;  bqHp3Lz2 = bqCA_hb2 * bqY2 - bqCA_a2 * bqR3;
+bqY3 = (bqEn3 > 0.5) ? bqR3 : bqY2;
+bqR4 = bqCB_hb0 * bqY3 + bqHp4Lz1;  bqHp4Lz1 = bqCB_hb1 * bqY3 - bqCB_a1 * bqR4 + bqHp4Lz2;  bqHp4Lz2 = bqCB_hb2 * bqY3 - bqCB_a2 * bqR4;
+bqY4 = (bqEn3 > 0.5) ? bqR4 : bqY3;
+bqHiL = bqY4;
+bqR1 = bqCA_hb0 * bqInR + bqHp1Rz1;  bqHp1Rz1 = bqCA_hb1 * bqInR - bqCA_a1 * bqR1 + bqHp1Rz2;  bqHp1Rz2 = bqCA_hb2 * bqInR - bqCA_a2 * bqR1;
+bqR2 = bqCB_hb0 * bqR1 + bqHp2Rz1;  bqHp2Rz1 = bqCB_hb1 * bqR1 - bqCB_a1 * bqR2 + bqHp2Rz2;  bqHp2Rz2 = bqCB_hb2 * bqR1 - bqCB_a2 * bqR2;
+bqY2 = (bqEn2 > 0.5) ? bqR2 : bqR1;
+bqR3 = bqCA_hb0 * bqY2 + bqHp3Rz1;  bqHp3Rz1 = bqCA_hb1 * bqY2 - bqCA_a1 * bqR3 + bqHp3Rz2;  bqHp3Rz2 = bqCA_hb2 * bqY2 - bqCA_a2 * bqR3;
+bqY3 = (bqEn3 > 0.5) ? bqR3 : bqY2;
+bqR4 = bqCB_hb0 * bqY3 + bqHp4Rz1;  bqHp4Rz1 = bqCB_hb1 * bqY3 - bqCB_a1 * bqR4 + bqHp4Rz2;  bqHp4Rz2 = bqCB_hb2 * bqY3 - bqCB_a2 * bqR4;
+bqY4 = (bqEn3 > 0.5) ? bqR4 : bqY3;
+bqHiR = bqY4;
+// LR2 only: LP + HP sums flat only with the high band polarity-inverted (LR4 / LR8: no inversion)
+bqPol = (bqSlope == 0) ? -1 : 1;
+bqHiL = bqHiL * bqPol;
+bqHiR = bqHiR * bqPol;

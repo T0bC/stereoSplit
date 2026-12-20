@@ -1,0 +1,20 @@
+// envelope.genexpr  --  gen~ part: one-pole envelope follower with separate attack and release
+//
+// WHAT   Follows the rectified input envIn: rising input moves the envelope up with the attack time, falling input
+//        lets it fall with the release time. One-pole coefficient = 1 - exp(-1 / (t * samplerate)) for the attack,
+//        exp(-1 / (t * samplerate)) for the release.
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/envelope.genexpr
+//        stands in gen/main.genexpr (as a whole line of its own, no leading text). Declarations must be in gen/main.genexpr:
+//          History envOut(0);
+//        Inputs  (plain variables set before the include): envIn = rectified input sample (abs of the signal).
+//        Output  envOut (History) = envelope after this sample.
+//        Constants: 0.010 = attack 10 ms, 0.100 = release 100 ms: edit them in the two lines below.
+// Copied from the "slow" detector envelope of gen/ducker.genexpr (section 6a) in duckScope with the variables renamed.
+// Verified in duckScope; not yet loaded in the template.
+
+if (envIn > envOut) {
+    envOut = envOut + (1 - exp(-1 / (0.010 * samplerate))) * (envIn - envOut);   // attack 10 ms
+} else {
+    envOut = envOut * exp(-1 / (0.100 * samplerate));                            // release 100 ms
+}

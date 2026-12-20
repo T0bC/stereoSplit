@@ -1,0 +1,19 @@
+// xfade.genexpr  --  gen~ part: 20 ms linear crossfade between two signal pairs
+//
+// WHAT   Moves a crossfade position xfPos linearly (20 ms for 0 -> 1 or 1 -> 0) towards the target xfTarget and mixes
+//        xfAL / xfAR (position 0) with xfBL / xfBR (position 1): out = a + pos * (b - a). While pos is exactly 0 the
+//        output is exactly a (bit-identical bypass), so the A path can be a plain bypass.
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/xfade.genexpr
+//        stands in gen/main.genexpr (as a whole line of its own). Declarations must be in gen/main.genexpr:
+//          History xfPos(0);
+//        and the outputs must be declared as plain variables BEFORE the include (xfOutL = 0; xfOutR = 0;), because
+//        GenExpr makes a variable first assigned inside a block local to that block.
+//        Inputs  xfTarget (0 or 1), xfAL, xfAR, xfBL, xfBR (plain variables set before the include).
+//        Outputs xfOutL, xfOutR.
+// Copied from the split / unsplit crossfade of gen/ducker.genexpr in duckScope with the variables renamed.
+// Verified in duckScope; not yet loaded in the template.
+
+xfPos = clamp(xfPos + clamp(xfTarget - xfPos, -1 / (0.02 * samplerate), 1 / (0.02 * samplerate)), 0, 1);
+xfOutL = (xfPos == 0) ? xfAL : xfAL + xfPos * (xfBL - xfAL);
+xfOutR = (xfPos == 0) ? xfAR : xfAR + xfPos * (xfBR - xfAR);

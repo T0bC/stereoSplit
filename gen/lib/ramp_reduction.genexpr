@@ -1,0 +1,47 @@
+// ramp_reduction.genexpr  --  gen~ part: click-free gain ramp from a reduction target (lookahead limiter style)
+//
+// WHAT   Turns a gain target (1 = no change, 0 = full reduction) that may jump at any sample into a smooth gain that is fully
+//        reached BEFORE the (lookahead-)delayed audio arrives. Work in REDUCTION r = 1 - gain (0 = no reduction), so every
+//        delay line and sum starts at 0 (no reduction at load):
+//          1. max-hold of r over rrLA - rrHoldM samples (a deeper or equal target is taken at once and restarts the hold,
+//             a shallower one only after the hold ran out),
+//          2. two cascaded moving averages of rrN = (rrLA - rrHoldM) / 2 samples = a triangular-kernel S-curve ramp of
+//             rrLA - rrHoldM samples,
+//          3. a running sum can leave float residue: when its input was exactly 0 for rrN samples the sum is forced to 0, so
+//             the reduction settles at exactly 0 (gain exactly 1).
+//        The audio must be delayed by rrLA samples (read BEFORE write: delay.read(rrLA) = x(t - rrLA)) to line up with rrSm.
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/ramp_reduction.genexpr
+//        stands in gen/main.genexpr (as a whole line of its own).
+//        Inputs (set before the include): rrGt = gain target 0..1 on the undelayed timeline; the constants rrLA (lookahead,
+//        samples, e.g. 256), rrHoldM (safety margin, e.g. 32) and rrN = (rrLA - rrHoldM) / 2 (112 for the defaults).
+//        Output: rrSm = smoothed reduction 0..1, aligned with the audio delayed by rrLA; apply it as gain = 1 - rrSm.
+//        Declarations that must be in gen/main.genexpr (code only here):
+//          History, initial value 0:  rrHeld rrHoldCnt rrSumA rrSumB rrZA rrZB rrOutA
+//          Delay rrDlyA(256) and Delay rrDlyB(256)   (size >= rrN)
+// Copied from section 6d of gen/ducker.genexpr in duckScope (without the Linear-latency delay of the target); the variables
+// are renamed (dk -> rr).
+// Verified in duckScope; not yet loaded in the template.
+
+rrRt = 1 - rrGt;
+// max-hold of r over rrLA - rrHoldM samples
+if (rrRt >= rrHeld) {
+    rrHeld = rrRt;
+    rrHoldCnt = rrLA - rrHoldM;
+} else if (rrHoldCnt > 0) {
+    rrHoldCnt = rrHoldCnt - 1;
+} else {
+    rrHeld = rrRt;
+}
+// moving average A of rrN samples on the held reduction: sum += x - x(t - rrN)  (read BEFORE write -> read(rrN) = x(t - rrN))
+rrSumA = rrSumA + rrHeld - rrDlyA.read(rrN);
+rrDlyA.write(rrHeld);
+if (rrHeld == 0) { rrZA = rrZA + 1; } else { rrZA = 0; }
+if (rrZA >= rrN) { rrSumA = 0; }          // window all zero: drop float residue
+rrOutA = rrSumA / rrN;
+// moving average B on A's output -> triangular kernel = S-curve ramp of rrLA - rrHoldM samples
+rrSumB = rrSumB + rrOutA - rrDlyB.read(rrN);
+rrDlyB.write(rrOutA);
+if (rrOutA == 0) { rrZB = rrZB + 1; } else { rrZB = 0; }
+if (rrZB >= rrN) { rrSumB = 0; }
+rrSm = clamp(rrSumB / rrN, 0, 1);          // smoothed reduction, aligned with the DELAYED audio
