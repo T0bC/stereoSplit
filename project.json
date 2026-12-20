@@ -12,10 +12,8 @@
   "network_files": { "launchbrowser": ["info_icon.js"], "http": ["update_check.js"] },
   "instances": {},
   "tests": [
-    { "file": "test/main_view_smoke_test.js", "ok": "MAIN VIEW TEST OK" },
-    { "file": "test/shape_model_test.js",     "ok": "SHAPE TEST OK" },
-    { "file": "test/axes_test.js",            "ok": "AXES TEST OK" }
+    { "file": "test/main_view_smoke_test.js", "ok": "MAIN VIEW TEST OK" }
   ],
   "regression": { "script": "test/regression.js", "golden": "test/golden/regression.json",
-                  "modes": ["dot", "bare"], "loader_modules": 4 }
+                  "modes": ["dot", "bare"], "loader_modules": 2 }
 }

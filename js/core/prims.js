@@ -1,13 +1,20 @@
 /*
- prims.js  --  small drawing / formatting helpers shared by grid.js and hover.js
+ prims.js  --  small drawing / formatting helpers shared by the view modules
 
- WHAT   label / hline / vline (text and 1 px lines on a drawing context) and fmtDb (dB text).
- WHY    Grid and hover both need them; a module that both can use without requiring each other
+ WHAT   fillRect (solid rectangle), label (small text), hline / vline (1 px lines) on a drawing context, and fmtDb (dB text).
+ WHY    View modules need the same few primitives; a module they can all use without requiring each other
         (main_view.js passes this module to them, factory pattern create(prims)).
- API    module.exports = { label, hline, vline, fmtDb }; g = a drawing context (mgraphics or an offscreen MGraphics).
+ API    module.exports = { fillRect, label, hline, vline, fmtDb }; g = a drawing context (mgraphics or an offscreen MGraphics).
 */
 
 "use strict";
+
+// fillRect(g, x, y, w, h, r, gr, b, a): solid rectangle in the given colour.
+function fillRect(g, x, y, w, h, r, gr, b, a) {
+    g.set_source_rgba(r, gr, b, a);
+    g.rectangle(x, y, w, h);
+    g.fill();
+}
 
 // label(g, str, x, y, r, gr, b, a): draw a small 9 px text with its baseline at y.
 function label(g, str, x, y, r, gr, b, a) {
@@ -45,5 +52,5 @@ function fmtDb(db) {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { label: label, hline: hline, vline: vline, fmtDb: fmtDb };
+    module.exports = { fillRect: fillRect, label: label, hline: hline, vline: vline, fmtDb: fmtDb };
 }

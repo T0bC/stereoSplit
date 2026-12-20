@@ -1,0 +1,167 @@
+{
+ "bound": {
+  "blits": 0,
+  "colors": 0,
+  "frames": [
+   {
+    "h": "02c5d98c",
+    "n": 8
+   },
+   {
+    "h": "02c5d98c",
+    "n": 8
+   },
+   {
+    "h": "02c5d98c",
+    "n": 8
+   }
+  ],
+  "posts": [
+   "stereoSplit: bound buffer m (frames=16, channels=1)"
+  ],
+  "strokes": 0,
+  "surfaces": 0,
+  "texts": [
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ]
+  ]
+ },
+ "resize": {
+  "blits": 0,
+  "colors": 0,
+  "frames": [
+   {
+    "h": "02c5d98c",
+    "n": 8
+   },
+   {
+    "h": "b667560c",
+    "n": 8
+   },
+   {
+    "h": "02c5d98c",
+    "n": 8
+   }
+  ],
+  "posts": [
+   "stereoSplit: bound buffer m (frames=16, channels=1)"
+  ],
+  "strokes": 0,
+  "surfaces": 0,
+  "texts": [
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ]
+  ]
+ },
+ "theme": {
+  "blits": 0,
+  "colors": 0,
+  "frames": [
+   {
+    "h": "02c5d98c",
+    "n": 8
+   },
+   {
+    "h": "fec981bc",
+    "n": 8
+   },
+   {
+    "h": "822789b8",
+    "n": 8
+   },
+   {
+    "h": "822789b8",
+    "n": 8
+   }
+  ],
+  "out": [
+   "0 live_control_bg",
+   "0 live_control_fg"
+  ],
+  "posts": [
+   "stereoSplit: bound buffer m (frames=16, channels=1)"
+  ],
+  "strokes": 0,
+  "surfaces": 0,
+  "texts": [
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ]
+  ]
+ },
+ "unbound": {
+  "blits": 0,
+  "colors": 0,
+  "frames": [
+   {
+    "h": "02c5d98c",
+    "n": 8
+   },
+   {
+    "h": "02c5d98c",
+    "n": 8
+   }
+  ],
+  "posts": [],
+  "strokes": 0,
+  "surfaces": 0,
+  "texts": [
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ]
+  ]
+ },
+ "unknown_buffer": {
+  "blits": 0,
+  "colors": 0,
+  "frames": [
+   {
+    "h": "02c5d98c",
+    "n": 8
+   },
+   {
+    "h": "02c5d98c",
+    "n": 8
+   }
+  ],
+  "posts": [
+   "stereoSplit: buffers() failed: Error: no such buffer nope"
+  ],
+  "strokes": 0,
+  "surfaces": 0,
+  "texts": [
+   [
+    "stereoSplit"
+   ],
+   [
+    "stereoSplit"
+   ]
+  ]
+ }
+}
