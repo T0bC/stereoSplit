@@ -133,7 +133,7 @@ function resolve(n) {
     }
     if (mode === "bare") {
         if (!isRootBare) return null;
-        var dirs = ["js/core/", ""];
+        var dirs = ["js/core/", "js/model/", "js/color/", "js/field/", "js/input/", ""];
         for (var i = 0; i < dirs.length; i++) if (fileExists(root + dirs[i] + n)) return root + dirs[i] + n;
         return null;
     }
