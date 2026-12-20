@@ -1,25 +1,26 @@
 // main.genexpr  --  stereoSplit gen~ entry (codebox body): split pan, output peak meters, stereo analysis of input and output
 //
 // WHAT   Pans the input L and R channels independently (gen/lib/split_pan.genexpr: smoothed Position / Width -> four
-//        constant-power gains) and analyses BOTH stereo pairs, the input (in1 / in2) and the output (panOutL / panOutR):
+//        constant-power gains), compensates the loudness change of that matrix (gen/lib/autogain.genexpr: predicted from the
+//        input slow stats and the gains, slewed, switchable) and analyses BOTH stereo pairs, the input (in1 / in2) and the output (panOutL / panOutR):
 //          slow stats (gen/lib/stereo_stats.genexpr, 300 ms), 3-band powers (gen/lib/bands.genexpr, 300 / 3000 Hz) and one
 //          grain per 256 samples (gen/lib/grains.genexpr: position, correlation, band energies).
 //        Every 256 samples (the grain tick) these are published, linear, into two buffers:
 //        Meta buffer metaBuf (16 frames x 1 ch):
 //          0 output peak L   1 output peak R   2 grain write index (next slot to write)   3 grain ring size (slots)
 //          4 sample rate     5 input PL   6 input PR   7 input correlation   8 output PL   9 output PR   10 output correlation
-//          11 grain window (samples)   12..15 unused
+//          11 grain window (samples)   12 applied auto gain (dB, after the slew; 0 while Off)   13..15 unused
 //          (PL, PR = slow mean power of L / R; correlation = X / sqrt(PL PR), 1 for silence / mono-like)
 //        Grain buffer grainBuf (5120 frames x 1 ch, 512 slots of 10 frames): frame = slot * 10 + path * 5 + field, path 0 = input,
 //          1 = output, field 0 position, 1 correlation, 2 eLow, 3 eMid, 4 eHigh (see gen/lib/grains.genexpr;
 //          js/model/grain_reader.js decodes it).
 //        A peak is held until a higher one arrives and then decays exponentially (Param meterDecayMs = time constant).
 //        main_view.js reads the buffers.
-// WHY    Main file of the gen~: holds the declarations and wires the blocks (pan, analysis, meter) in signal order.
+// WHY    Main file of the gen~: holds the declarations and wires the blocks (pan, auto gain, analysis, meter) in signal order.
 // INPUTS  in1, in2 main audio left / right (plugin~ outlets 0 / 1).
 //        gen~ therefore has 2 inlets (inlet 1 also takes messages) and 2 outlets.
 //        Messages to inlet 1: "panPos <-50..50>" (Position, 50L..50R), "panWidth <-100..100>" (Width in percent,
-//        negative = L / R swapped), "metaBuf <buffer name>", "grainBuf <buffer name>".
+//        negative = L / R swapped), "autoGain <0|1>" (Auto Gain Off / On), "metaBuf <buffer name>", "grainBuf <buffer name>".
 // OUTPUTS out1, out2 panned audio left / right (-> plugout~). Position 0 / Width 100 = unchanged input.
 // BUFFERS The buffers are bound by the messages "metaBuf <name>" and "grainBuf <name>" to gen~ inlet 1 (the patch sends
 //        "metaBuf ---meta" and "grainBuf ---grains" at loadbang, the same way as the buffer names of the first device
@@ -36,6 +37,7 @@
 
 Param panPos(0);           // Position -50..50 (50L..50R), scaled to -1..1 in split_pan
 Param panWidth(100);       // Width -100..100 percent, negative = swapped, scaled to -1..1 in split_pan
+Param autoGain(1);         // Auto Gain 0 / 1: loudness compensation of the pan matrix
 Param meterDecayMs(300);   // peak decay time constant in ms
 Buffer metaBuf;            // 16 frames x 1 ch, see the header
 Buffer grainBuf;           // 5120 frames x 1 ch, see the header
@@ -44,6 +46,10 @@ History smP(0);            // smoothed Position / Width (-1..1); start at the de
 History smW(1);
 History smCoef(0.001);     // one-pole smoothing coefficient (20 ms), set when the sample rate is known
 History smSrLast(-1);      // sample rate the smoothing coefficient was computed for (-1 = none yet)
+
+History agDb(0);           // applied auto gain in dB (slewed); published in meta frame 12
+History agCoef(0.001);     // 50 ms slew coefficient of the auto gain, set when the sample rate is known
+History agSrLast(-1);      // sample rate the slew coefficient was computed for
 
 History mDecay(0.999);     // per-sample decay factor of the held peaks
 History mSrLast(-1);       // sample rate the decay factor was computed for (-1 = none yet)
@@ -84,6 +90,9 @@ if (samplerate != mSrLast || meterDecayMs != mDecLast) {
 
 // split pan: in1 / in2 -> panOutL / panOutR
 // @include gen/lib/split_pan.genexpr
+
+// auto gain: scales panOutL / panOutR so the output power matches the input power (before the peaks and the output analysis)
+// @include gen/lib/autogain.genexpr
 out1 = panOutL;
 out2 = panOutR;
 
@@ -133,4 +142,5 @@ if (grTick > 0.5) {
     poke(metaBuf, stPRO, 9, 0);
     poke(metaBuf, stCorrO, 10, 0);
     poke(metaBuf, grWin, 11, 0);
+    poke(metaBuf, agDb, 12, 0);
 }
