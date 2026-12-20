@@ -1,11 +1,15 @@
 /*
- overlay_draw.js  --  small overlays on the scope: band legend, MONO / L/R SWAP chips and the value readout
+ overlay_draw.js  --  small overlays on the scope: band legend, MONO / L/R SWAP chips, Auto Gain button and the value readout
 
- WHAT   create({ primaries, format }) -> { draw(g, L, scene, col) }
-          primaries = [low, mid, high] Band Mix primaries ([r, g, b] 0..1) and format(p, w) -> "2L · 25 %" (readout.js),
-          both passed in because modules do not require each other
-          scene { p, w, mono, hot }: position / width -1..1, mono flag, hot = hovered or held handle (or null)
+ WHAT   create({ primaries, format, agFormat }) -> { draw(g, L, scene, col) }
+          primaries = [low, mid, high] Band Mix primaries ([r, g, b] 0..1), format(p, w) -> "2L · 25 %" and
+          agFormat(on, db) -> "AG -1.8 dB" / "AUTO GAIN" (readout.js), all passed in because modules do not require each other
+          scene { p, w, mono, hot, autoGain, gainDb, agHover }: position / width -1..1, mono flag, hot = hovered or held
+          handle (or null), Auto Gain 0 / 1 and the applied dB, agHover = mouse over the button
           col   { bg, fg, accent, swap } = [r, g, b, a] theme colours
+        Auto Gain button (rect L.agButton, directly under the L/R SWAP chip): On = plate filled in the accent colour with the
+        text in the field background colour; Off = outline only (faint fg) with dim fg text; hover brightens the outline (On:
+        a thin fg outline on the plate). Text is centred. A button, unlike the status chips, is the only thing that fills.
         Top left: the legend (red < 300, green 300-3k, blue > 3k Hz). Top right, left of the info icon corner: the chips;
         MONO lights in the accent colour while the input is mono, L/R SWAP in the swap colour while w < 0 and not mono
         (an outline plus the text; a dim chip is a faint fg plate with faint text). Readout: a small plate with the value
@@ -19,7 +23,6 @@
 
 var CHIP_H = 13;
 var CHIP_Y = 4;
-var ICON_ROOM = 24;      // free strip at the right edge (the info icon sits there), px
 var LEGEND = ["<300", "300-3k", ">3k Hz"];
 var READ_BELOW = 14;     // readout centre this far inside the rim, px
 
@@ -27,6 +30,7 @@ var READ_BELOW = 14;     // readout centre this far inside the rim, px
 function create(opts) {
     var prim = (opts && opts.primaries) || [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     var format = (opts && opts.format) || function () { return ""; };
+    var agFormat = (opts && opts.agFormat) || function () { return ""; };
 
     // text(g, str, x, y, c, a): 8 px text, baseline at y, left aligned, colour c with alpha multiplied by a.
     function text(g, str, x, y, c, a) {
@@ -50,6 +54,26 @@ function create(opts) {
             g.stroke();
         }
         text(g, str, x + 5, y + 9.5, on ? c : f, on ? 1 : 0.4);
+    }
+
+    // button(g, B, s, col): the Auto Gain button in rect B = { x, y, w, h } for scene s.
+    function button(g, B, s, col) {
+        var f = col.fg, on = !!s.autoGain, str = agFormat(on, s.gainDb);
+        if (on) {
+            g.set_source_rgba(col.accent[0], col.accent[1], col.accent[2], col.accent[3]);
+            g.rectangle(B.x, B.y, B.w, B.h);
+            g.fill();
+        }
+        if (!on || s.agHover) {
+            g.set_source_rgba(f[0], f[1], f[2], f[3] * (s.agHover ? (on ? 0.8 : 0.7) : 0.3));
+            g.set_line_width(1);
+            g.rectangle(B.x + 0.5, B.y + 0.5, B.w - 1, B.h - 1);
+            g.stroke();
+        }
+        g.select_font_face("Ableton Sans Medium Regular");
+        g.set_font_size(8);
+        var c = on ? col.bg : f;
+        text(g, str, B.x + (B.w - g.text_measure(str)[0]) / 2, B.y + 9.5, c, on ? 1 : (s.agHover ? 0.8 : 0.5));
     }
 
     // legend(g, y, col): coloured squares with their frequency ranges, left to right from x = 6.
@@ -81,13 +105,14 @@ function create(opts) {
         g.show_text(str);
     }
 
-    // draw(g, L, scene, col): legend, chips and (while a handle is hot) the readout.
+    // draw(g, L, scene, col): legend, chips, Auto Gain button and (while a handle is hot) the readout.
     function draw(g, L, scene, col) {
         var s = scene || {};
         legend(g, CHIP_Y + 9.5, col);
-        var right = L.w - ICON_ROOM;
+        var right = L.chipRight;
         chip(g, right - 52 - 3 - 36, CHIP_Y, 36, "MONO", !!s.mono, col.accent, col);
         chip(g, right - 52, CHIP_Y, 52, "L/R SWAP", !s.mono && s.w < 0, col.swap, col);
+        button(g, L.agButton, s, col);
         if (s.hot) readout(g, L, s, col);
     }
 
