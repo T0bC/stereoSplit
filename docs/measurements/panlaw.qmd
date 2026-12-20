@@ -107,8 +107,7 @@ ax.scatter(v[::2], gr[::2], s=22, color=C_R, edgecolor="white", linewidth=0.8, z
 ax.text(-0.95, 1.035, "out L = cos θ", color=INK, fontsize=10)
 ax.text(0.45, 1.035, "out R = sin θ", color=INK, fontsize=10)
 ax.axhline(1 / math.sqrt(2), color=INK2, lw=0.8, ls=":")
-ax.annotate("0.7071 at C (-3.01 dB)", xy=(0, 0.7071), xytext=(0.08, 0.52), color=INK2,
-            arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+ax.text(-0.98, 0.725, "0.7071 at C (-3.01 dB)", color=INK2, fontsize=9)
 pan_axis(ax); ax.set_ylim(-0.03, 1.1); ax.set_ylabel("linear gain")
 ax.set_title("Split Stereo pans one channel with constant power", loc="left")
 plt.tight_layout(); plt.show()
@@ -160,7 +159,7 @@ with np.errstate(divide="ignore"):
 fig, ax = plt.subplots(figsize=(7.2, 3.4))
 ax.plot(vs, ps, color=C_L, lw=2)
 ax.plot(vt, pt, color=INK2, lw=2, ls="--")
-ax.text(-0.95, 0.6, "Split Stereo: 0.000 dB everywhere", color=INK)
+ax.text(-0.95, -2.6, "Split Stereo: 0.000 dB everywhere", color=INK)
 ax.text(0.05, -9, "Stereo (balance)", color=INK2)
 pan_axis(ax); ax.set_ylim(-20, 4.5); ax.set_ylabel("power of input L (dB)")
 ax.set_title("Only Split Stereo keeps the channel's loudness constant", loc="left")
@@ -202,17 +201,18 @@ Markdown(f"Largest difference between the two channel sweeps: **{max(np.abs(l1-l
 
 ```{python}
 #| label: fig-residual
-#| fig-cap: "Absolute error |measured − model| per step for both split sweeps (log scale). The error stays at the CSV's 8-decimal rounding."
+#| fig-cap: "Absolute error |measured − model| per step for both split sweeps (log scale). The error stays below the CSV's precision: RMS is stored to 8 decimals and gain = RMS / 0.17761719, so rounding alone gives errors of a few 10⁻⁸."
 fig, ax = plt.subplots(figsize=(7.2, 3.2))
-for name, col in [("split_L", C_L), ("split_R", C_R)]:
+for name, kw in [("split_L", dict(s=46, facecolors="none", edgecolors=C_L, linewidths=1.2)),
+                 ("split_R", dict(s=12, color=C_R))]:
     v3, a, b = section(name)
     err = np.maximum(np.abs(a - np.cos(theta(v3))), np.abs(b - np.sin(theta(v3))))
-    ax.scatter(v3, np.maximum(err, 1e-10), s=12, color=col, zorder=3)
+    ax.scatter(v3, np.maximum(err, 1e-10), zorder=3, label=name, **kw)
 ax.set_yscale("log"); ax.set_ylim(1e-10, 1e-5)
-ax.axhline(5e-9, color=INK2, lw=0.8, ls=":"); ax.text(-0.98, 6.5e-9, "CSV rounding (5e-9)", color=INK2, fontsize=9)
-ax.text(0.5, 2e-6, "● split_L   ", color=C_L); ax.text(0.78, 2e-6, "● split_R", color=C_R)
+ax.axhline(1e-7, color=INK2, lw=0.8, ls=":"); ax.text(-0.98, 1.3e-7, "stored precision (~1e-7)", color=INK2, fontsize=9)
+ax.legend(loc="upper right", frameon=False, labelcolor=INK, ncols=2)
 pan_axis(ax); ax.set_ylabel("abs error (linear gain)")
-ax.set_title("cos / sin fits to the last stored digit", loc="left")
+ax.set_title("cos / sin fits to the stored precision", loc="left")
 plt.tight_layout(); plt.show()
 ```
 
