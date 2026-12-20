@@ -22,6 +22,11 @@
     { "file": "test/grain_reader_test.js", "ok": "GRAIN READER TEST OK" },
     { "file": "test/arc_geom_test.js", "ok": "ARC GEOM TEST OK" },
     { "file": "test/field_hit_test.js", "ok": "FIELD HIT TEST OK" },
+    { "file": "test/help_text_test.js", "ok": "HELP TEXT TEST OK" },
+    { "file": "test/tooltip_model_test.js", "ok": "TOOLTIP MODEL TEST OK" },
+    { "file": "test/info_view_test.js", "ok": "INFO VIEW TEST OK" },
+    { "file": "test/hover_help_test.js", "ok": "HOVER HELP TEST OK" },
+    { "file": "test/info_icon_test.js", "ok": "INFO ICON TEST OK" },
     { "file": "test/mouse_test.js", "ok": "MOUSE TEST OK" },
     { "file": "test/band_mix_test.js", "ok": "BAND MIX TEST OK" },
     { "file": "test/particles_test.js", "ok": "PARTICLES TEST OK" },
@@ -30,8 +35,9 @@
     { "file": "test/particle_draw_test.js", "ok": "PARTICLE DRAW TEST OK", "preload": ["test/mocks.js"] },
     { "file": "test/colour_chain_test.js", "ok": "COLOUR CHAIN TEST OK", "preload": ["test/mocks.js"] },
     { "file": "test/handle_draw_test.js", "ok": "HANDLE DRAW TEST OK", "preload": ["test/mocks.js"] },
-    { "file": "test/overlay_draw_test.js", "ok": "OVERLAY DRAW TEST OK", "preload": ["test/mocks.js"] }
+    { "file": "test/overlay_draw_test.js", "ok": "OVERLAY DRAW TEST OK", "preload": ["test/mocks.js"] },
+    { "file": "test/tooltip_draw_test.js", "ok": "TOOLTIP DRAW TEST OK", "preload": ["test/mocks.js"] }
   ],
   "regression": { "script": "test/regression.js", "golden": "test/golden/regression.json",
-                  "modes": ["dot", "bare"], "loader_modules": 16 }
+                  "modes": ["dot", "bare"], "loader_modules": 21 }
 }
