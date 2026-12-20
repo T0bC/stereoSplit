@@ -19,7 +19,7 @@ var ro = loadModule(ROOT + "js/model/readout.js");
 var geom = loadModule(ROOT + "js/field/arc_geom.js");
 var view = loadModule(ROOT + "js/field/overlay_draw.js").create({ primaries: [band.PRIMARY_LOW, band.PRIMARY_MID, band.PRIMARY_HIGH], format: ro.format, agFormat: ro.autoGainText });
 var L = geom.layout(392, 161);
-var COL = { bg: [0.1, 0.1, 0.1, 1], fg: [0.8, 0.8, 0.8, 1], accent: [1, 0.5, 0, 1], swap: [0, 0.5, 1, 1] };
+var COL = { bg: [0.1, 0.1, 0.1, 1], fg: [0.8, 0.8, 0.8, 1], accent: [1, 0.5, 0, 1], swap: [0, 0.5, 1, 1], record: [1, 0.333, 0.349, 1] };
 var B = L.agButton;
 
 // draw(scene): recorded commands of one overlay paint
@@ -92,6 +92,26 @@ var plate = rects(hr).filter(function (r) { return r[2] > 30 && r[1] > 30; })[0]
 check(plate && plate[0] >= 0 && plate[0] + plate[2] <= L.w, "readout stays inside the canvas: " + JSON.stringify(plate));
 var plateC = rects(draw(scene({ p: 0, hot: "point" }))).filter(function (r) { return r[2] > 30 && r[1] > 30; })[0];
 check(plateC && Math.abs(plateC[0] + plateC[2] / 2 - L.cx) < 1 && plateC[1] + plateC[3] < L.cy - L.rm + 25, "readout sits just inside the rim at the point's angle: " + JSON.stringify(plateC));
+
+// info icon in the top right corner (disc with the i cut out) + update dot only while update is set
+var IC = L.infoIcon;
+check(off.filter(function (l) { return l.indexOf("arc_negative ") === 0; }).length === 3, "icon: disc with the dot and the stem of the i cut out");
+check(off.some(function (l) { return l === "arc " + (IC.x + IC.w / 2) + " " + (IC.y + IC.h / 2) + " " + (Math.min(IC.w, IC.h) / 2 - 0.5) + " 0 " + r6(2 * Math.PI); }), "icon disc centred in the icon rect");
+check(!used(off, "1 0.333 0.349"), "no update dot without the update flag");
+var withDot = draw(scene({ update: 1 }));
+check(used(withDot, "1 0.333 0.349"), "update dot in the record colour");
+check(withDot.some(function (l) { return l === "arc " + (IC.x + IC.w - 2.5) + " " + (IC.y + 2.5) + " 2.5 0 " + r6(2 * Math.PI); }), "update dot at the icon's top right");
+check(!used(draw(scene({ update: 0 })), "1 0.333 0.349"), "update 0: no dot");
+var iconFg = off.filter(function (l, i) { return l.indexOf("set_source_rgba 0.8 0.8 0.8 0.") === 0 && off[i + 1] && off[i + 1].indexOf("arc ") === 0; });
+check(iconFg.length >= 1, "icon uses the control foreground token at low alpha");
+// chips are drawn at the layout rects
+check(rects(off).some(function (r) { return r[0] === L.monoChip.x && r[1] === L.monoChip.y && r[2] === L.monoChip.w; }) && rects(off).some(function (r) { return r[0] === L.swapChip.x && r[2] === L.swapChip.w; }), "chips drawn at L.monoChip / L.swapChip");
+
+// readoutBox: the readout plate rect, for the tooltip to stay clear of it
+var rb = view.readoutBox(makeCtx(392, 161), L, scene({ p: 0, hot: "point" }));
+var plateB = rects(draw(scene({ p: 0, hot: "point" }))).filter(function (r) { return r[2] > 30 && r[1] > 30; })[0];
+check(rb && plateB && rb.x === plateB[0] && rb.y === plateB[1] && rb.w === plateB[2] && rb.h === plateB[3], "readoutBox = the drawn readout plate: " + JSON.stringify(rb) + " " + JSON.stringify(plateB));
+check(view.readoutBox(makeCtx(392, 161), L, scene({ hot: null })) === null, "no readout box while idle");
 
 var threw = null;
 try { var g = makeCtx(10, 10); view.draw(g, geom.layout(10, 10), scene({ mono: true, w: -1, hot: "point" }), COL); view.draw(g, L, undefined, COL); } catch (e) { threw = String(e); }
