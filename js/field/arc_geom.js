@@ -4,21 +4,31 @@
  WHAT   layout(w, h) -> { w, h, cx, cy, rm, r0, span, fieldPoint(), posAt() } for a canvas of w x h pixels.
           cx, cy   centre of the arc (listener), 12 px above the bottom edge
           rm, r0   rim radius (correlation +1) and inner radius (correlation -1, 16 % of the rim)
+          tag      edge of an L / R tag box (TAG)
+          rh       handle radius = rm + 8: the position point and the whiskers sit on this arc, outside the scope, so
+                   particles on the rim are never covered; the L / R tag boxes sit TAG_OFF further out
           span     half opening angle in radians (80 degrees): position -1 / +1 = hard L / R = the arc ends
         Angles are measured from straight up, positive to the right. Screen y points down.
         posToAngle(L, pos) / angleToPos(L, theta)   position -1..1 <-> angle (angleToPos clamps to the arc ends)
         corrToRadius(L, corr) / radiusToCorr(L, r)  correlation -1..1 <-> radius (both clamp)
         polarToXY(L, theta, r) / xyToPolar(L, x, y) -> { x, y } / { theta, r }
         fieldPoint(L, pos, corr) -> { x, y }; posAt(L, x, y) -> position -1..1 under a pixel
+        handlePoint(L, pos) -> { x, y } on the handle arc; tags(L, vL, vR) -> { L: {x, y}, R: {x, y} } centres of the L / R
+        tag boxes (TAG px square, moved 14 px apart sideways while the whiskers are closer than 0.3 rad)
  WHY    The view draws and the mouse reads the same arc; one place defines how position and correlation map to pixels.
-        The layout object also carries fieldPoint / posAt / radius(corr) as methods so modules that must not require each other can use it.
+        The layout object also carries fieldPoint / handlePoint / tags / polar(theta, r) / posAt / radius(corr) as methods so modules that must not require each other can use it.
  API    module.exports = { layout, posToAngle, angleToPos, corrToRadius, radiusToCorr, polarToXY, xyToPolar, fieldPoint,
-        posAt, SPAN }. Pure math, no Max or drawing calls.
+        posAt, handlePoint, tags, SPAN, TAG, TAG_OFF, HANDLE_GAP }. Pure math, no Max or drawing calls.
 */
 
 "use strict";
 
 var SPAN = 80 * Math.PI / 180;   // half opening angle of the arc
+var HANDLE_GAP = 8;              // handle arc radius minus rim radius, px
+var TAG = 11;                    // edge of an L / R tag box, px
+var TAG_OFF = 13;                // tag centre radius minus handle radius, px
+var TAG_STEP = 7;                // sideways shift of a tag while the whiskers are close, px
+var TAG_NEAR = 0.3;              // whiskers closer than this (radians) count as close
 
 // clamp(x, lo, hi): x limited to [lo, hi].
 function clamp(x, lo, hi) {
@@ -66,11 +76,32 @@ function posAt(L, x, y) {
     return angleToPos(L, xyToPolar(L, x, y).theta);
 }
 
-// layout(w, h): geometry of a w x h canvas; mirrors the proportions of the 360 x 169 device field.
+// handlePoint(L, pos): the pixel of a position on the handle arc (radius rh).
+function handlePoint(L, pos) {
+    return polarToXY(L, posToAngle(L, pos), L.rh);
+}
+
+// tags(L, vL, vR): centres of the L / R tag boxes for the channel pans vL / vR; close whiskers push their tags apart.
+function tags(L, vL, vR) {
+    var tl = vL * L.span, tr = vR * L.span;
+    var near = Math.abs(tl - tr) < TAG_NEAR, leftIsL = tl <= tr;
+    // one(t, left): tag centre radially outside angle t, shifted sideways (left < 0) when the whiskers are close
+    function one(t, left) {
+        var o = near ? (left ? -TAG_STEP : TAG_STEP) : 0;
+        var q = polarToXY(L, t, L.rh + TAG_OFF);
+        return { x: q.x + o * Math.cos(t), y: q.y + o * Math.sin(t) };
+    }
+    return { L: one(tl, leftIsL), R: one(tr, !leftIsL) };
+}
+
+// layout(w, h): geometry of a w x h canvas; the handle arc and the tags fit inside the height.
 function layout(w, h) {
-    var rm = h - 12 - 22;
-    var L = { w: w, h: h, cx: w / 2, cy: h - 12, rm: rm, r0: rm * 0.16, span: SPAN };
+    var rm = h - 12 - Math.ceil(TAG_OFF + TAG / 2) - HANDLE_GAP;
+    var L = { w: w, h: h, cx: w / 2, cy: h - 12, rm: rm, rh: rm + HANDLE_GAP, tag: TAG, r0: rm * 0.16, span: SPAN };
     L.fieldPoint = function (pos, corr) { return fieldPoint(L, pos, corr); };
+    L.polar = function (theta, r) { return polarToXY(L, theta, r); };
+    L.handlePoint = function (pos) { return handlePoint(L, pos); };
+    L.tags = function (vL, vR) { return tags(L, vL, vR); };
     L.posAt = function (x, y) { return posAt(L, x, y); };
     L.radius = function (corr) { return corrToRadius(L, corr); };
     return L;
@@ -79,6 +110,7 @@ function layout(w, h) {
 if (typeof module !== "undefined") {
     module.exports = {
         layout: layout, posToAngle: posToAngle, angleToPos: angleToPos, corrToRadius: corrToRadius,
-        radiusToCorr: radiusToCorr, polarToXY: polarToXY, xyToPolar: xyToPolar, fieldPoint: fieldPoint, posAt: posAt, SPAN: SPAN
+        radiusToCorr: radiusToCorr, polarToXY: polarToXY, xyToPolar: xyToPolar, fieldPoint: fieldPoint, posAt: posAt,
+        handlePoint: handlePoint, tags: tags, SPAN: SPAN, TAG: TAG, TAG_OFF: TAG_OFF, HANDLE_GAP: HANDLE_GAP
     };
 }
