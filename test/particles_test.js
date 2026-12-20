@@ -70,10 +70,13 @@ check(typeof P.createPool === "function", "createPool exported");
     var a = list(pool);
     check(a[0].size > a[2].size && a[2].size > a[1].size, "size grows with loudness");
     check(a[0].alpha > a[2].alpha && a[2].alpha > a[1].alpha, "alpha grows with loudness");
-    check(a[1].alpha > 0.2 && a[1].alpha < 0.4, "quiet grain stays visible but faint (alpha " + a[1].alpha + ")");
-    check(near(a[0].alpha, 0.9, 1e-6), "full-scale grain alpha 0.9 at age 0");
-    check(near(a[0].size, 2.7, 1e-6) && near(a[1].size, 1.4, 1e-6), "size 1.4 .. 2.7");
+    check(a[1].alpha > 0.3 && a[1].alpha < 0.5, "quiet grain stays visible but faint (alpha " + a[1].alpha + ")");
+    check(near(a[0].alpha, 1, 1e-6), "full-scale grain alpha 1 at age 0");
+    check(near(a[0].size, 3.3, 1e-6) && near(a[1].size, 1.8, 1e-6), "size 1.8 .. 3.3");
     check(P.levelOf(1) === 1 && P.levelOf(1e-12) === 0 && P.levelOf(0.01) > 0.5 && P.levelOf(0.01) < 1, "levelOf maps loudness to 0..1");
+    // dB map: a -18 dBFS sine (mean square 0.008 = -21 dB) is clearly visible, -30 dB still above half, the floor is -54 dB
+    check(P.levelOf(0.008) > 0.7, "-18 dBFS material is clearly visible: " + P.levelOf(0.008));
+    check(P.levelOf(1e-3) > 0.5 && P.levelOf(3e-6) < 0.05 && near(P.levelOf(1e-5), 1 / 42 * 4, 1e-6), "dB map: -30 dB > 0.5, floor -54 dB");
 })();
 
 // --- no spawn for silence or bad input
@@ -138,6 +141,21 @@ check(typeof P.createPool === "function", "createPool exported");
     pool.spawn(grain(0, 0, 0.1, 0, 0, 1));
     var p = list(pool)[0];
     check(p.jx === 0 && p.jy === 0, "default RNG: no jitter");
+})();
+
+// --- burst: perGrain particles per grain, same place and colour, independent jitter (default 1 = one per grain)
+(function () {
+    var pool = mk({ capacity: 64, perGrain: 5, jitter: 0.02, rng: seeded(3), lifeMs: 1000 });
+    check(pool.spawn(grain(0.4, 0.6, 0.1, 0, 0, 1)) === true, "burst spawn returns true");
+    var a = list(pool);
+    check(a.length === 5, "perGrain 5: five particles, got " + a.length);
+    check(a.every(function (p) { return near(p.pos, 0.4, 1e-6) && near(p.corr, 0.6, 1e-6) && near(p.r, 1, 1e-6); }), "burst keeps position and colour");
+    var jxs = {}; a.forEach(function (p) { jxs[p.jx] = 1; });
+    check(Object.keys(jxs).length === 5, "each burst particle has its own jitter");
+    check(pool.spawn(grain(0, 0, 0, 0, 0, 2)) === false && pool.aliveCount() === 5, "silent grain: no burst");
+    var one = mk({ capacity: 8 });
+    one.spawn(grain(0, 0, 0.1, 0, 0, 1));
+    check(one.aliveCount() === 1, "default perGrain is 1");
 })();
 
 // --- ingest: only grains newer than lastSeq, oldest first, returns the new lastSeq
