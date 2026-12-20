@@ -13,6 +13,7 @@
   "instances": {"out": {"suffix": "O"}},
   "tests": [
     { "file": "test/main_view_smoke_test.js", "ok": "MAIN VIEW TEST OK" },
+    { "file": "test/demo_model_test.js", "ok": "DEMO MODEL TEST OK" },
     { "file": "test/pan_model_test.js", "ok": "PAN MODEL TEST OK" },
     { "file": "test/autogain_test.js", "ok": "AUTOGAIN TEST OK" },
     { "file": "test/stereo_math_test.js", "ok": "STEREO MATH TEST OK" },
