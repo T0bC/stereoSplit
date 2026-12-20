@@ -6,11 +6,20 @@ A Max for Live audio effect for Ableton Live 12: place a stereo source anywhere 
 
 ## What it does
 
-### <Feature group>
+### Placement
 
-- **<Feature>:** <what it does>
-    + <detail>
-    + <detail>
+- **Independent left / right pan:** the left and right input channels are panned separately, with the same constant-power law as Live's Split Stereo Pan Mode (the output nulls against Live's mixer).
+    + Narrow, offset or mirror a stereo source without a second track.
+    + Negative width swaps left and right; each channel stops at hard left / right.
+    + Smooth, click-free parameter changes.
+
+### Stage view
+
+- **Stage arc:** the scope is the control. Drag the point to move the source, drag a whisker (or its L / R tag) to change the width; hold Alt to move one whisker only.
+    + Mouse wheel while holding the point changes the width.
+    + Double-click: point -> centre, whisker -> full width, empty field -> both.
+- **Live particles:** the output is drawn as particles placed by stereo position and correlation, coloured by frequency band (low / mid / high).
+- **Status chips:** MONO when the input is mono, L/R SWAP while the channels are swapped; the exact values show while you hover or drag.
 
 ## Install
 
@@ -21,7 +30,8 @@ A Max for Live audio effect for Ableton Live 12: place a stereo source anywhere 
 
 | Control | What it does |
 |---|---|
-| <Control> | <Description> |
+| Position | Where the source sits, 50L .. C .. 50R. Automatable. |
+| Width | Spread of the two channels, -100 .. 100 %; 100 % = unchanged, 0 % = mono, negative = left / right swapped. Automatable. |
 
 ## Requirements
 
