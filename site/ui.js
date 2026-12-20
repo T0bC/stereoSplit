@@ -1,8 +1,8 @@
 /*
  ui.js  --  replica of the stereoSplit device frame around the real scope view, plus transport and Info box
 
- WHAT   Builds the transport bar (Play / Pause, signal buttons), the device's info icon (opens the release page, like the
-        device), the Info box (shows the scope's Info text while the mouse is over it) and the one-line signal description.
+ WHAT   Builds the transport bar (Play / Pause, signal buttons), the Info box (shows the Info text the scope view sets
+        for the element under the mouse) and the one-line signal description.
         The scope itself is the device's own view, driven by demo.js; this file only builds the page around it.
  WHY    Shows what the device looks like and does in Live without Live. Needs shim.js, device/*.js, demo_model.js and
         demo.js loaded first; DEMOUI.init() builds everything and starts the demo.
@@ -83,23 +83,19 @@
         });
     }
 
-    // buildDevice(): the info icon on the scope's top right corner and the Info box hover.
+    // buildDevice(): the Info box follows the view's own Info View text (SHIM.onBox) while the pointer is over the scope.
     function buildDevice() {
-        var dev = doc.getElementById("dev");
-        var ic = el("a", "info-icon", dev);
-        ic.href = "https://github.com/T0bC/stereoSplit/releases/latest";
-        ic.target = "_blank";
-        ic.rel = "noopener";
-        ic.setAttribute("aria-label", "About stereoSplit");
-        ic.innerHTML = "<svg viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M6 .5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM6 2.8a.8.8 0 1 0 0 1.6a.8.8 0 1 0 0-1.6zM6 5.4a.8.8 0 0 1 .8.8v3.2a.8.8 0 0 1-1.6 0V6.2a.8.8 0 0 1 .8-.8z\"/></svg>";
         var view = root.DEVICE_VIEW || { title: "Scope", info: "" };
-        var scope = doc.getElementById("scope");
-        scope.addEventListener("pointerenter", function () { showInfo(view.title === "View" ? "Scope" : view.title, view.info); });
-        scope.addEventListener("pointerleave", function () { showInfo(); });
-        ic.addEventListener("pointerenter", function () {
-            showInfo("About stereoSplit", "Opens the release page in your browser. In Live the icon opens the project page, and a dot appears on it when a newer release is available.");
+        var scope = doc.getElementById("scope"), title = "", inside = false;
+        scope.addEventListener("pointerenter", function () {
+            inside = true;
+            showInfo(view.title === "View" ? "Scope" : view.title, view.info);
         });
-        ic.addEventListener("pointerleave", function () { showInfo(); });
+        scope.addEventListener("pointerleave", function () { inside = false; showInfo(); });
+        root.SHIM.onBox = function (name, text) {
+            if (name === "annotation_name") { title = text; return; }
+            if (inside && name === "annotation") showInfo(title, text);
+        };
     }
 
     // init(): build the page and start the demo.
