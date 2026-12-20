@@ -42,6 +42,7 @@ The scope is the control. Everything is also an ordinary Live parameter (automat
 - **Mouse wheel:** while the point is held, each notch changes the width by 10 %. The wheel does nothing on hover, so scrolling past the device by accident changes nothing.
 - **Double-click:** the point goes back to the centre, a whisker to 100 % width, an empty spot of the field resets both.
 - **Hover or drag** shows the exact values next to the point (`2L · 25 %`).
+- Hover any element for a short tip; Live's Info View shows the full text.
 
 ## The scope
 
