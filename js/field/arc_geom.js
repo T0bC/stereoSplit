@@ -11,7 +11,7 @@
         polarToXY(L, theta, r) / xyToPolar(L, x, y) -> { x, y } / { theta, r }
         fieldPoint(L, pos, corr) -> { x, y }; posAt(L, x, y) -> position -1..1 under a pixel
  WHY    The view draws and the mouse reads the same arc; one place defines how position and correlation map to pixels.
-        The layout object also carries fieldPoint / posAt as methods so modules that must not require each other can use it.
+        The layout object also carries fieldPoint / posAt / radius(corr) as methods so modules that must not require each other can use it.
  API    module.exports = { layout, posToAngle, angleToPos, corrToRadius, radiusToCorr, polarToXY, xyToPolar, fieldPoint,
         posAt, SPAN }. Pure math, no Max or drawing calls.
 */
@@ -72,6 +72,7 @@ function layout(w, h) {
     var L = { w: w, h: h, cx: w / 2, cy: h - 12, rm: rm, r0: rm * 0.16, span: SPAN };
     L.fieldPoint = function (pos, corr) { return fieldPoint(L, pos, corr); };
     L.posAt = function (x, y) { return posAt(L, x, y); };
+    L.radius = function (corr) { return corrToRadius(L, corr); };
     return L;
 }
 
