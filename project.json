@@ -10,9 +10,18 @@
     "api": "https://api.github.com/repos/T0bC/stereoSplit/releases/latest"
   },
   "network_files": { "launchbrowser": ["info_icon.js"], "http": ["update_check.js"] },
-  "instances": {},
+  "instances": {"out": {"suffix": "O"}},
   "tests": [
-    { "file": "test/main_view_smoke_test.js", "ok": "MAIN VIEW TEST OK" }
+    { "file": "test/main_view_smoke_test.js", "ok": "MAIN VIEW TEST OK" },
+    { "file": "test/pan_model_test.js", "ok": "PAN MODEL TEST OK" },
+    { "file": "test/stereo_math_test.js", "ok": "STEREO MATH TEST OK" },
+    { "file": "test/mono_detect_test.js", "ok": "MONO DETECT TEST OK" },
+    { "file": "test/grain_reader_test.js", "ok": "GRAIN READER TEST OK" },
+    { "file": "test/arc_geom_test.js", "ok": "ARC GEOM TEST OK" },
+    { "file": "test/field_hit_test.js", "ok": "FIELD HIT TEST OK" },
+    { "file": "test/mouse_test.js", "ok": "MOUSE TEST OK" },
+    { "file": "test/band_mix_test.js", "ok": "BAND MIX TEST OK" },
+    { "file": "test/particles_test.js", "ok": "PARTICLES TEST OK" }
   ],
   "regression": { "script": "test/regression.js", "golden": "test/golden/regression.json",
                   "modes": ["dot", "bare"], "loader_modules": 2 }
