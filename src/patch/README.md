@@ -43,10 +43,10 @@ The `"_about"` key at the top of `sections.json` and `order.json` is a note for 
 | `audio_io` | `plugin~ 1 2` (main L / R) -> gen~ inlets 1 / 2; `plugout~` plays gen~ outlets 1 / 2 (3 boxes) |
 | `dsp_gen` | the `gen~` box (2 in, 2 out); its code lives in `gen/main.genexpr` (the codebox only holds `// @include gen/main.genexpr`); split pan (`gen/lib/split_pan.genexpr`), output peak L / R, slow stats and one grain per 256 samples of the input and the output pair (`stereo_stats`, `bands`, `grains`) into `---meta` / `---grains` (layouts: PLAN §3.2) |
 | `buffers` | `buffer~ ---meta` (16 x 1), `buffer~ ---grains` (5120 x 1) and the load-time setup: `loadbang` -> one `t b b b b b` fixes the order (1 `grainBuf ---grains` and 2 `metaBuf ---meta` to gen~, 3 `buffers ---meta ---grains` to the view, 4 `theme` to the view, 5 start the redraw `qmetro`) |
-| `main_view` | `v8ui main_view.js` (the stage-arc field, presentation [4, 4, 360, 161]; outlet 0 = colour tokens, outlet 1 = `position` / `width` to the controls), its `qmetro 33` redraw timer, `live.colors` (theme tokens; its bang outlet re-sends `theme`) |
+| `main_view` | `v8ui main_view.js` (the scope = the whole UI, presentation [4, 4, 392, 161]; draws legend / chips / readout itself; outlet 0 = colour tokens, outlet 1 = `position` / `width` to the controls), its `qmetro 33` redraw timer, `live.colors` (theme tokens; its bang outlet re-sends `theme`) |
 | `live_ready` | `live.thisdevice` (Live API ready) -> `t b b b` fans the ready bang out, right to left (info icon, update dot, update check) |
-| `about` | `v8ui info_icon.js` (varname `infoIcon`) + `v8ui update_dot.js` + 2 `live.colors`, `route open` -> `; max launchbrowser $1`, `js update_check.js` with its `check` message and `qmetro 2000` -> `poll` |
-| `controls` | Position and Width `live.numbox` (Live parameters) -> `panPos $1` / `panWidth $1` -> gen~ and `setPosition $1` / `setWidth $1` -> view; `route position width` (from the view outlet 1) -> back into the numboxes; View `live.tab` (In / Out, view-only) -> `viewpath $1` -> view; presentation label comments |
+| `about` | `v8ui info_icon.js` (varname `infoIcon`, presentation [380, 8, 12, 12]) + `v8ui update_dot.js` (presentation [388, 5, 6, 6]) on the scope's top right corner (this section comes after `main_view`, so the boxes are above `mainView` in box order = z-order; v8ui-over-v8ui unverified) + 2 `live.colors`, `route open` -> `; max launchbrowser $1`, `js update_check.js` with its `check` message and `qmetro 2000` -> `poll` |
+| `controls` | Position and Width `live.numbox` (Live parameters) -> `panPos $1` / `panWidth $1` -> gen~ and `setPosition $1` / `setWidth $1` -> view; `route position width` (from the view outlet 1) -> back into the numboxes. The numboxes have no presentation rect (hidden parameters; the scope is the control surface) |
 
 ## Parameters
 
@@ -54,9 +54,8 @@ The `"_about"` key at the top of `sections.json` and `order.json` is a note for 
 |---|---|---|---|---|
 | Position | `live.numbox` `Position` | -50..50, unit style Pan (displays 50L..C..50R) | 0 (C) | `panPos` (/ 50 -> -1..1) |
 | Width | `live.numbox` `Width` | -100..100, unit style % (negative = L / R swap) | 100 | `panWidth` (/ 100 -> -1..1) |
-| View | `live.tab` `View` (enum In / Out, `parameter_defer 1`) | 0..1 | Out (1) | none: view message `viewpath` |
 
-Position / Width are float, Bipolar modulation. Push bank 1 ("Position") holds Position, Width (View is view-only, not in the bank). Every box with a longname must be in
+Position / Width are float, Bipolar modulation. Push bank 1 ("Position") holds Position, Width. Every box with a longname must be in
 `parameters.json` (and in a bank).
 
 ## Adding to the template
