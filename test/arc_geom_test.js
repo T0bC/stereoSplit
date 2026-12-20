@@ -17,20 +17,21 @@ function loadModule(path) {
 }
 
 var geom = loadModule(ROOT + "js/field/arc_geom.js");
-["layout", "posToAngle", "angleToPos", "corrToRadius", "radiusToCorr", "polarToXY", "xyToPolar", "fieldPoint", "posAt"]
+["layout", "posToAngle", "angleToPos", "corrToRadius", "radiusToCorr", "polarToXY", "xyToPolar", "fieldPoint", "posAt", "handlePoint", "tags"]
     .forEach(function (n) { check(typeof geom[n] === "function", n + " exported"); });
 
-// --- layout: proportions of the 360 x 169 device field
-var L = geom.layout(360, 169);
-check(L.w === 360 && L.h === 169, "layout keeps the canvas size");
-check(L.cx === 180, "centre x is the middle of the canvas, got " + L.cx);
-check(L.cy === 157, "centre y sits 12 px above the bottom, got " + L.cy);
-check(L.rm === 135, "rim radius = h - 12 - 22, got " + L.rm);
-check(near(L.r0, 135 * 0.16, 1e-12), "inner radius = 16 % of the rim, got " + L.r0);
+// --- layout: proportions of the 392 x 161 device scope
+var L = geom.layout(392, 161);
+check(L.w === 392 && L.h === 161, "layout keeps the canvas size");
+check(L.cx === 196, "centre x is the middle of the canvas, got " + L.cx);
+check(L.cy === 149, "centre y sits 12 px above the bottom, got " + L.cy);
+check(L.rm === 122, "rim radius = h - 12 - 19 - 8 (room for the handles outside), got " + L.rm);
+check(L.rh === 130, "handle radius = rim + 8, got " + L.rh);
+check(near(L.r0, 122 * 0.16, 1e-12), "inner radius = 16 % of the rim, got " + L.r0);
 check(near(L.span, 80 * Math.PI / 180, 1e-12), "angular span = 80 degrees each side, got " + L.span);
-check(L.cy - L.rm > 0 && L.cx - L.rm * Math.sin(L.span) > 0, "the rim stays inside the canvas");
+check(L.cy - L.rh - geom.TAG_OFF - geom.TAG / 2 >= 0 && L.cx - L.rh * Math.sin(L.span) - geom.TAG > 0, "handles and tags stay inside the canvas");
 var L2 = geom.layout(200, 100);
-check(L2.cx === 100 && L2.cy === 88 && L2.rm === 66, "layout follows other sizes: " + [L2.cx, L2.cy, L2.rm]);
+check(L2.cx === 100 && L2.cy === 88 && L2.rm === 61 && L2.rh === 69, "layout follows other sizes: " + [L2.cx, L2.cy, L2.rm, L2.rh]);
 
 // --- position <-> angle
 check(geom.posToAngle(L, 0) === 0, "centre = straight up");
@@ -89,6 +90,26 @@ check(geom.posAt(L, L.cx, L.cy) === 0, "posAt at the centre is 0");
 // --- layout object carries the same functions as methods (modules that cannot require each other use them)
 check(near(L.fieldPoint(0.4, 0.2).x, geom.fieldPoint(L, 0.4, 0.2).x, 1e-12), "layout.fieldPoint = fieldPoint");
 check(L.posAt(L.cx + 30, L.cy - 50) === geom.posAt(L, L.cx + 30, L.cy - 50), "layout.posAt = posAt");
+
+// --- handle radius: the point and the whiskers sit outside the rim
+var hp = geom.handlePoint(L, 0);
+check(near(hp.x, L.cx, 1e-9) && near(hp.y, L.cy - L.rh, 1e-9), "handlePoint(0) = top of the handle arc");
+var hr = geom.handlePoint(L, 1);
+check(near(Math.hypot(hr.x - L.cx, hr.y - L.cy), L.rh, 1e-9) && near(hr.x - L.cx, L.rh * Math.sin(L.span), 1e-9), "hard R on the handle arc");
+check(L.handlePoint(0.3).x === geom.handlePoint(L, 0.3).x, "layout.handlePoint = handlePoint");
+
+// --- tags: L / R label boxes outside the whiskers; they step aside when the whiskers are close
+var tg = geom.tags(L, -0.5, 0.5);
+var tl = geom.polarToXY(L, -0.5 * L.span, L.rh + geom.TAG_OFF);
+check(near(tg.L.x, tl.x, 1e-9) && near(tg.L.y, tl.y, 1e-9), "tag L sits radially outside its whisker");
+check(near(Math.hypot(tg.R.x - L.cx, tg.R.y - L.cy), L.rh + geom.TAG_OFF, 1e-9), "tag R at the tag radius");
+var tn = geom.tags(L, 0.1, 0.1);
+check(tn.L.x < tn.R.x && near(tn.R.x - tn.L.x, 14, 0.5), "close whiskers: tags 14 px apart, L left of R: " + (tn.R.x - tn.L.x));
+var tx = geom.tags(L, 0.3, -0.3);
+check(tx.L.x > tx.R.x, "crossed whiskers (swap): the L tag is on the right");
+var tc = geom.tags(L, 0.1, 0.1 + 0.2 / L.span);
+check(tc.L.x < tc.R.x, "tags stay ordered by the whisker positions");
+check(L.tags(-0.5, 0.5).L.x === tg.L.x, "layout.tags = tags");
 
 if (fails.length) {
     print("ARC GEOM TEST FAILED (" + fails.length + " of " + nChecks + " checks):");
