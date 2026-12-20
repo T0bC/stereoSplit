@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!--
+ index.html  --  browser demo page for stereoSplit
+
+ WHAT   A replica of the device (400 x 169, the stereo scope only) around the device's real drawing code
+        (device/main_view.js + modules). The scope is fed by precomputed grain statistics of four synthetic
+        signals that the page pans like the device does; there is no audio.
+ WHY    Lets visitors drag the position point and the width whiskers without Live. Works from file:// (script
+        tags only, no network access); the signal data under data/ loads on demand.
+ BUILD  python3 tools/build_site.py regenerates device/ (scripts, module sources, Info texts);
+        conda run -n m4l-dev python tools/demo_data.py regenerates data/.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stereoSplit demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+    <h1>stereoSplit</h1>
+    <p class="lead">Place a stereo signal on a stage: a Max for Live device for Ableton Live 12 that pans the left and right channel independently, with one point for the position and two whiskers for the width.</p>
+    <p class="muted">This page runs the device's real drawing code on prepared signals. There is no sound. Drag the point and the whiskers in the scope below.</p>
+    <p class="links"><a class="btn" href="https://github.com/T0bC/stereoSplit/releases/latest">Download the latest release</a> <a href="https://github.com/T0bC/stereoSplit">Source on GitHub</a></p>
+
+    <section class="stage" aria-label="Device">
+        <div class="live">
+            <div class="transport" id="transport"></div>
+            <div class="scroller">
+                <div class="devwrap">
+                    <div class="titlebar">stereoSplit</div>
+                    <div class="dev" id="dev"><canvas id="scope" width="392" height="161"></canvas></div>
+                </div>
+            </div>
+            <div class="info" id="info"></div>
+        </div>
+        <div id="status"></div>
+    </section>
+
+    <section class="howto" aria-label="How to use">
+        <h2>How to use</h2>
+        <ul>
+            <li><b>Point</b>: drag it along the arc to move the whole image (Position). Double-click it to centre.</li>
+            <li><b>Whiskers</b>: drag one by its line or its L / R tag; both move together and the width changes. Past the other whisker the channels swap. Hold Alt to move only that whisker. Double-click a whisker for full width.</li>
+            <li><b>Wheel</b>: hold the point and turn the wheel to narrow or widen.</li>
+            <li><b>AG</b>: switches Auto Gain, which keeps the level while you pan; the button shows the gain being applied.</li>
+            <li><b>Signals</b>: the pad is wide, the voice is mono, the drums sit a little off centre and the anti-phase example has the right channel inverted, so it cancels in mono (set Width to 0 and watch). The correlation is how alike left and right are: +1 mono, 0 wide, -1 anti-phase.</li>
+        </ul>
+    </section>
+
+    <footer>
+        <p>stereoSplit is licensed under GPL-3.0. Max for Live device for Ableton Live 12.</p>
+    </footer>
+</div>
+<script src="shim.js"></script>
+<script src="shim_host.js"></script>
+<script src="device/modules.js"></script>
+<script src="device/main_view.js"></script>
+<script src="device/info.js"></script>
+<script src="demo_model.js"></script>
+<script src="demo.js"></script>
+<script src="ui.js"></script>
+<script>DEMOUI.init();</script>
+</body>
+</html>
