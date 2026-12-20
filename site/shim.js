@@ -146,6 +146,13 @@
         this.c.arc(cx, cy, r, a0, a1);
     };
 
+    // arc_negative(cx, cy, r, a0, a1): like arc but counter-clockwise (angle decreasing from a0), also its own sub-path.
+    Surface.prototype.arc_negative = function (cx, cy, r, a0, a1) {
+        if (!this.c) return;
+        this.c.moveTo(cx + r * Math.cos(a0), cy + r * Math.sin(a0));
+        this.c.arc(cx, cy, r, a0, a1, true);
+    };
+
     // stroke(): stroke the path and clear it (cairo semantics; a canvas path persists).
     Surface.prototype.stroke = function () {
         var c = this.c;
