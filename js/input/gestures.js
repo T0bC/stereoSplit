@@ -1,17 +1,22 @@
 /*
  gestures.js  --  glue between the v8ui mouse events and the mouse state machine: values out, hover state
 
- WHAT   create(deps) -> { down, drag, dblclick, idle, idleOut, wheel, held, hot }
+ WHAT   create(deps) -> { down, drag, dblclick, idle, idleOut, wheel, held, hot, overButton }
           deps = { mouse, hit, layout, state, monoHidden, send, redraw }
             mouse       machine from mouse.js (down / drag / up / wheel / dblclick / held)
             hit         hit_test.hit (hover highlight)           layout()      current arc_geom layout
-            state       the view's { p, w } (-1..1); changed values are written into it
-            monoHidden() true while the whiskers are hidden        send(name, v) "position" -50..50 / "width" -100..100 %
+            state       the view's { p, w, autoGain } (p, w -1..1; changed values are written into it, autoGain 0 / 1 is only read)
+            monoHidden() true while the whiskers are hidden
+            send(name, v) "position" -50..50 / "width" -100..100 % / "autogain" 0 | 1
             redraw()    repaint request
           down(x, y, alt)  drag(x, y, button, alt) (button 0 = release)  dblclick(x, y)  wheel(delta)
+          A press on the Auto Gain button (hit "agButton") sends "autogain" with the inverted current state.autoGain and does
+          nothing else: no handle is grabbed, state.autoGain is not touched (the parameter echoes it back), a drag after it and a
+          double click on the button change nothing.
           idle(x, y) / idleOut()  hover highlight of the point or a whisker while no button is down
           held()  what the mouse holds ("point" | "whiskerL" | "whiskerR" | null)
           hot()   the held or hovered handle (null if none): the handle drawn highlighted + the value readout
+          overButton()  true while the mouse hovers the Auto Gain button (no button down)
  WHY    main_view.js only wires Max handlers; this module owns what a gesture does to the state and to the parameters.
  API    module.exports = { create }. No Max calls: everything goes through deps.
 */
@@ -21,6 +26,7 @@
 // create(deps): a gesture glue bound to the machine, hit test and the view state.
 function create(deps) {
     var hover = null;   // handle under the mouse while no button is down
+    var overBtn = false;   // mouse over the Auto Gain button while no button is down
 
     // view(): what the machine and the hit test need to know.
     function view() {
@@ -35,8 +41,18 @@ function create(deps) {
         if (res.w !== s.w) { s.w = res.w; deps.send("width", res.w * 100); }
     }
 
-    // down(x, y, alt): press; grabs the point or a whisker (also by its L / R tag).
+    // onButton(x, y): true when the pixel is on the Auto Gain button.
+    function onButton(x, y) {
+        return deps.hit(deps.layout(), view(), x, y) === "agButton";
+    }
+
+    // down(x, y, alt): press; toggles Auto Gain on its button, else grabs the point or a whisker (also by its L / R tag).
     function down(x, y, alt) {
+        if (onButton(x, y)) {
+            deps.send("autogain", deps.state.autoGain ? 0 : 1);
+            deps.redraw();
+            return;
+        }
         apply(deps.mouse.down(x, y, { alt: !!alt }, deps.layout(), view()));
         hover = null;
         deps.redraw();
@@ -51,6 +67,7 @@ function create(deps) {
 
     // dblclick(x, y): reset what is under the mouse (point: centre, whisker: full width, field: both).
     function dblclick(x, y) {
+        if (onButton(x, y)) return;
         apply(deps.mouse.dblclick(x, y, deps.layout(), view()));
         deps.mouse.up();
         deps.redraw();
@@ -58,14 +75,15 @@ function create(deps) {
 
     // idle(x, y): mouse over the view without a button: remember the handle under it.
     function idle(x, y) {
-        var h = deps.hit(deps.layout(), view(), x, y);
-        h = (h === "field" || h === "none") ? null : h;
-        if (h !== hover) { hover = h; deps.redraw(); }
+        var h = deps.hit(deps.layout(), view(), x, y), btn = h === "agButton";
+        h = (h === "field" || h === "none" || btn) ? null : h;
+        if (h !== hover || btn !== overBtn) { hover = h; overBtn = btn; deps.redraw(); }
     }
 
     // idleOut(): the mouse left the view.
     function idleOut() {
         hover = null;
+        overBtn = false;
         deps.redraw();
     }
 
@@ -85,7 +103,12 @@ function create(deps) {
         return deps.mouse.held() || hover;
     }
 
-    return { down: down, drag: drag, dblclick: dblclick, idle: idle, idleOut: idleOut, wheel: wheel, held: held, hot: hot };
+    // overButton(): the mouse hovers the Auto Gain button.
+    function overButton() {
+        return overBtn;
+    }
+
+    return { down: down, drag: drag, dblclick: dblclick, idle: idle, idleOut: idleOut, wheel: wheel, held: held, hot: hot, overButton: overButton };
 }
 
 if (typeof module !== "undefined") {
