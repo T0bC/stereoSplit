@@ -1,0 +1,40 @@
+// split_pan.genexpr  --  gen~ part: independent pan of the input L and R channels (Live's Split Stereo pan law)
+//
+// WHAT   Smooths the position and width controls, derives the pan of each input channel, turns the pans into the four
+//        gains of a 2 x 2 matrix and applies it:
+//          p = smoothed position (-1..1), w = smoothed width (-1..1, negative = channels swapped)
+//          vL = clamp(p - w), vR = clamp(p + w)            (each channel stops at hard left / right)
+//          theta = (v + 1) pi / 4;  to out L = cos(theta), to out R = sin(theta)   (constant power, -3.01 dB at centre)
+//          panOutL = gLL in1 + gRL in2        panOutR = gLR in1 + gRR in2
+//        p = 0, w = 1 gives vL = -1, vR = 1: an exact pass-through. The gains are recomputed every sample from the
+//        smoothed values, so a move stays on the constant-power curve. The smoothing is a one-pole filter with a
+//        20 ms time constant; its coefficient is recomputed only when the sample rate changes.
+// WHY    Same numbers as js/model/pan_model.js (the view mirror); both are checked against test/pan_cases.json.
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/split_pan.genexpr
+//        stands in gen/main.genexpr (as a whole line of its own, no leading text). Declarations must be in gen/main.genexpr:
+//          Params panPos (0) and panWidth (100); Histories smP (0), smW (1), smCoef (0.001), smSrLast (-1).
+//        Inputs  in1, in2 (main audio); Params panPos in -50..50 (50L..50R), panWidth in -100..100 (percent).
+//        Output  panOutL, panOutR (plain variables) = the panned signal; the caller wires them to out1 / out2.
+
+// smoothing coefficient: 1 - exp(-1 / (tau * samplerate)), tau = 20 ms; only when the sample rate changed
+if (samplerate != smSrLast) {
+    smCoef = 1 - exp(-1 / (0.020 * samplerate));
+    smSrLast = samplerate;
+}
+
+// one-pole smoothing towards the targets; the Params are scaled to -1..1 here (position / 50, width / 100)
+smP = smP + smCoef * (panPos * 0.02 - smP);
+smW = smW + smCoef * (panWidth * 0.01 - smW);
+
+// pan of each input channel, clamped to hard left / right
+panVL = clamp(smP - smW, -1, 1);
+panVR = clamp(smP + smW, -1, 1);
+
+// pan law: theta = (v + 1) pi / 4 (0.7853981633974483 = pi / 4)
+panThL = (panVL + 1) * 0.7853981633974483;
+panThR = (panVR + 1) * 0.7853981633974483;
+
+// 2 x 2 matrix: input L -> (cos, sin)(thL), input R -> (cos, sin)(thR)
+panOutL = cos(panThL) * in1 + cos(panThR) * in2;
+panOutR = sin(panThL) * in1 + sin(panThR) * in2;
