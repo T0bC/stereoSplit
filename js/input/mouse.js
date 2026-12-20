@@ -17,7 +17,7 @@
               only while the point is held, otherwise null (scrolling over the device by accident changes nothing)
           dblclick(x, y, L, state)  on the point: p = 0; on a whisker: w = 1; on empty field: p = 0 and w = 1
           held()              "point" | "whiskerL" | "whiskerR" | null, for highlighting
-        WHEEL_STEP = 0.05 per unit of dy: one notch (dy 1) changes the width by 5 %.
+        WHEEL_STEP = 0.10 per unit of dy: one notch (dy 1) changes the width by 10 %.
  HELPER wheelDelta(args) -> vertical wheel amount from the arguments of the v8ui onwheel handler: the 10th argument when
         there are 10 or more (the 8 mouse arguments first, then dx, dy), else the 4th (x, y, dx, dy); 0 when missing.
  WHY    The only place where mouse gestures become parameter values; kept free of Max calls so it can be unit-tested.
@@ -26,7 +26,7 @@
 
 "use strict";
 
-var WHEEL_STEP = 0.05;
+var WHEEL_STEP = 0.1;
 
 // clamp1(v): v limited to -1..1.
 function clamp1(v) {
