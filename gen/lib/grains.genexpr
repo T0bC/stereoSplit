@@ -1,0 +1,45 @@
+// grains.genexpr  --  gen~ part: grain writer, one grain per 256-sample window for one stereo pair
+//
+// WHAT   Sums L^2, R^2, L R and the three band powers over the window; on the sample that closes it (grTick = 1) the
+//        window means become one grain, written into the ring buffer grainBuf (1 channel, 512 slots x 10 frames):
+//          frame = grIdx * 10 + path * 5 + field        path 0 = input pair, 1 = output pair
+//          field 0 position = stereoPos(PL, PR)  1 correlation = stereoCorr(PL, PR, X)  2 eLow  3 eMid  4 eHigh
+//          (PL, PR, X = window means of L^2, R^2, L R; eLow / eMid / eHigh = window means of the band powers)
+//        The slot index grIdx advances in gen/main.genexpr after both pairs have written; ---meta frame 2 carries the
+//        NEXT slot to write (the newest grain is at index - 1). js/model/grain_reader.js decodes the layout.
+//        A silent window gives position 0, correlation 1 and zero energies.
+// WHY    A grain is one particle of the field: x = position, y = correlation, colour = band mix of the window.
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/grains.genexpr [as out]
+//        stands in gen/main.genexpr after gen/lib/bands.genexpr.
+//        Inputs (set before): anL@@, anR@@, bdPLo@@, bdPMid@@, bdPHi@@, grPath@@ (0 input, 1 output), grTick, grIdx, grWin
+//        (window length in samples). Declarations in gen/main.genexpr: the Buffer grainBuf and, per instance, the Histories
+//        grSL@@, grSR@@, grSX@@, grELo@@, grEMid@@, grEHi@@ (all 0).
+
+// window sums
+grSL@@ = grSL@@ + anL@@ * anL@@;
+grSR@@ = grSR@@ + anR@@ * anR@@;
+grSX@@ = grSX@@ + anL@@ * anR@@;
+grELo@@ = grELo@@ + bdPLo@@;
+grEMid@@ = grEMid@@ + bdPMid@@;
+grEHi@@ = grEHi@@ + bdPHi@@;
+
+// window closed: means -> one grain, sums restart
+if (grTick > 0.5) {
+    grInv = 1 / grWin;
+    grPL = grSL@@ * grInv;
+    grPR = grSR@@ * grInv;
+    grX = grSX@@ * grInv;
+    grBase = grIdx * 10 + grPath@@ * 5;
+    poke(grainBuf, stereoPos(grPL, grPR), grBase, 0);
+    poke(grainBuf, stereoCorr(grPL, grPR, grX), grBase + 1, 0);
+    poke(grainBuf, grELo@@ * grInv, grBase + 2, 0);
+    poke(grainBuf, grEMid@@ * grInv, grBase + 3, 0);
+    poke(grainBuf, grEHi@@ * grInv, grBase + 4, 0);
+    grSL@@ = 0;
+    grSR@@ = 0;
+    grSX@@ = 0;
+    grELo@@ = 0;
+    grEMid@@ = 0;
+    grEHi@@ = 0;
+}
