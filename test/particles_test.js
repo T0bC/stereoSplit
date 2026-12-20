@@ -109,11 +109,11 @@ check(typeof P.createPool === "function", "createPool exported");
         pool.step(10);
         var a = list(pool);
         if (a.length !== 1) { mono = false; break; }
-        if (!(a[0].alpha < last)) mono = false;
+        if (!(a[0].alpha <= last)) mono = false;
         if (!(a[0].age > lastAge)) ageUp = false;
         last = a[0].alpha; lastAge = a[0].age;
     }
-    check(mono, "alpha strictly decreases while alive");
+    check(mono, "alpha never increases while alive");
     check(ageUp && near(lastAge, 0.9, 1e-6), "age rises 0..1 (" + lastAge + ")");
     pool.step(10);
     check(pool.aliveCount() === 0 && list(pool).length === 0, "particle dies at its lifetime");
@@ -123,6 +123,18 @@ check(typeof P.createPool === "function", "createPool exported");
     check(list(pool)[0].age === 0, "a reused slot restarts at age 0");
     pool.step(0); pool.step(-5);
     check(list(pool)[0].age === 0, "dt <= 0 does not age");
+})();
+
+// --- fade shape: holds near full opacity, then fades to 0 over the last ~38 % of the life
+(function () {
+    var lv = 1;
+    check(near(P.alphaAt(lv, 0), 1, 1e-9) && near(P.alphaAt(lv, 0.5), 1, 1e-9) && near(P.alphaAt(lv, 0.62), 1, 1e-9), "full opacity for the first 62 % of the life");
+    check(P.alphaAt(lv, 0.81) > 0.3 && P.alphaAt(lv, 0.81) < 0.7, "about half way through the fade at 81 %: " + P.alphaAt(lv, 0.81));
+    check(near(P.alphaAt(lv, 1), 0, 1e-9), "gone at the end of the life");
+    var mono = true, last = 2;
+    for (var a = 0; a <= 1.0001; a += 0.01) { var v = P.alphaAt(lv, a); if (v > last + 1e-12) mono = false; last = v; }
+    check(mono, "fade never increases with age");
+    check(near(P.alphaAt(0, 0.3), 0.4, 1e-9), "a quiet grain holds its faint base opacity (0.4)");
 })();
 
 // --- jitter: deterministic with a seeded RNG, zero by default, bounded
