@@ -1,0 +1,273 @@
+---
+title: "Live's split-stereo pan law"
+subtitle: "PanLawProbe measurement, Ableton Live 12.4.17"
+date: 2026-12-20
+format:
+  html:
+    toc: true
+    code-fold: true
+    code-summary: "Code"
+    embed-resources: true
+    fig-format: svg
+jupyter: python3
+---
+
+## Summary
+
+Live's **Split Stereo** pan mode pans each input channel with a **sin / cos constant-power law**:
+
+$$
+\theta = \frac{(v + 1)\,\pi}{4}, \qquad g_{\text{out L}} = \cos\theta, \qquad g_{\text{out R}} = \sin\theta
+$$
+
+where $v \in [-1, 1]$ is the channel's pan value (50L = -1, C = 0, 50R = +1).
+
+- At **C** the channel goes to both sides at **-3.01 dB**; at 50L / 50R it reaches its side at **unity** (0 dB).
+- The **left and right channels use the same law**.
+- The formula matches all 202 split-mode points to within **8 × 10⁻⁸**, which is the precision of the CSV.
+- **Stereo** mode is a different control, a **balance**: it never sends a channel to the opposite side, the near side rises to **+3.01 dB** and the far side falls to silence.
+
+For stereoSplit this means the gen~ core can use `cos` / `sin` of $\theta$ directly. Position C with width 100 % gives the identity matrix: the device passes the signal through unchanged.
+
+## How it was measured
+
+```{mermaid}
+flowchart LR
+  A["Track 2-Audio<br/>PanLawProbe: Source<br/>-12 dBFS sine, L or R only"] -->|"track mixer<br/>(pan under test)"| B["Track 3-Audio<br/>Audio From: 2-Audio, Post Mixer<br/>PanLawProbe: Measure"]
+  B --> C["RMS L / R per 4096-sample block<br/>gain = RMS / reference"]
+  B -.->|"Live API: panning_mode,<br/>left/right_split_stereo, panning"| A
+```
+
+- **Source:** a sine at exactly 93 periods per 4096-sample block, so the block RMS has no ripple. Amplitude 0.25118864 (-12 dBFS), so the reference RMS is 0.17761719. It plays on one channel only, and the other channel is exactly 0.
+- **Measure:** a second probe instance reads the source track *after its mixer* (Audio From = Post Mixer). Its JS sets the pan values through the Live API, waits 200 ms plus one discarded block, then records the RMS of the next full block.
+- **Sweep:** 6 sections, 406 steps in all, with track volume fixed at 0.0 dB:
+
+| Section | Pan mode | Input channel | Swept parameter | Steps |
+|---|---|---|---|---|
+| `ref_L`, `ref_R` | Stereo | L, R | `panning` = C | 1 + 1 |
+| `split_L` | Split | L | `left_split_stereo` (right fixed at 50R) | 101 |
+| `split_R` | Split | R | `right_split_stereo` (left fixed at 50L) | 101 |
+| `stereo_L` | Stereo | L | `panning` | 101 |
+| `stereo_R` | Stereo | R | `panning` | 101 |
+
+The two reference rows give exactly 1.0000000 gain. So the track path at 0 dB is unity, and every gain below is absolute.
+
+```{python}
+#| label: setup
+import csv, math
+from pathlib import Path
+import numpy as np
+import matplotlib.pyplot as plt
+from IPython.display import Markdown
+
+CSV = Path("panlaw_20261220-181637.csv")
+rows = [r for r in csv.DictReader(l for l in CSV.open() if not l.startswith("#"))]
+
+def section(name):
+    sel = [r for r in rows if r["section"] == name]
+    v = np.array([float(r["value"]) for r in sel])
+    gl = np.array([float(r["g_l"]) for r in sel])
+    gr = np.array([float(r["g_r"]) for r in sel])
+    return v, gl, gr
+
+theta = lambda v: (v + 1) * np.pi / 4
+
+# Chart styling: two categorical slots (out L / out R), text in neutral inks, recessive grid.
+C_L, C_R = "#257de0", "#f47230"          # series slot 1 (blue) = out L, slot 2 (orange) = out R
+INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+plt.rcParams.update({
+    "figure.dpi": 110, "font.size": 10, "axes.edgecolor": INK2, "axes.labelcolor": INK2,
+    "xtick.color": INK2, "ytick.color": INK2, "axes.grid": True, "grid.color": GRID,
+    "grid.linewidth": 0.8, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.titlesize": 11, "axes.titlecolor": INK, "axes.titleweight": "bold",
+})
+TICKS = [-1, -0.5, 0, 0.5, 1]
+TICKLABELS = ["50L", "25L", "C", "25R", "50R"]
+
+def pan_axis(ax):
+    ax.set_xticks(TICKS, TICKLABELS)
+    ax.set_xlim(-1.04, 1.04)
+    ax.set_xlabel("pan value of the channel")
+```
+
+## Split Stereo: linear gain
+
+Each dot is one measured block. The thin line is the cos / sin model. The left-channel sweep (`split_L`) is plotted; `split_R` gives identical numbers (see [Both channels](#both-channels-same-law)).
+
+```{python}
+#| label: fig-split-gain
+#| fig-cap: "Split Stereo, input L only: gain to out L and out R against the channel's pan value. Dots = measured, lines = model."
+v, gl, gr = section("split_L")
+vm = np.linspace(-1, 1, 400)
+fig, ax = plt.subplots(figsize=(7.2, 3.8))
+ax.plot(vm, np.cos(theta(vm)), color=C_L, lw=2, alpha=0.35)
+ax.plot(vm, np.sin(theta(vm)), color=C_R, lw=2, alpha=0.35)
+ax.scatter(v[::2], gl[::2], s=22, color=C_L, edgecolor="white", linewidth=0.8, zorder=3)
+ax.scatter(v[::2], gr[::2], s=22, color=C_R, edgecolor="white", linewidth=0.8, zorder=3)
+ax.text(-0.95, 1.035, "out L = cos θ", color=INK, fontsize=10)
+ax.text(0.45, 1.035, "out R = sin θ", color=INK, fontsize=10)
+ax.axhline(1 / math.sqrt(2), color=INK2, lw=0.8, ls=":")
+ax.annotate("0.7071 at C (-3.01 dB)", xy=(0, 0.7071), xytext=(0.08, 0.52), color=INK2,
+            arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+pan_axis(ax); ax.set_ylim(-0.03, 1.1); ax.set_ylabel("linear gain")
+ax.set_title("Split Stereo pans one channel with constant power", loc="left")
+plt.tight_layout(); plt.show()
+```
+
+## Split Stereo: in dB
+
+```{python}
+#| label: fig-split-db
+#| fig-cap: "The same sweep in dB. The far side drops steeply only in the last few steps before the hard side."
+fig, ax = plt.subplots(figsize=(7.2, 3.6))
+with np.errstate(divide="ignore"):
+    ax.plot(vm, 20 * np.log10(np.cos(theta(vm))), color=C_L, lw=2, alpha=0.35)
+    ax.plot(vm, 20 * np.log10(np.sin(theta(vm))), color=C_R, lw=2, alpha=0.35)
+    ax.scatter(v, 20 * np.log10(np.maximum(gl, 1e-12)), s=12, color=C_L, zorder=3)
+    ax.scatter(v, 20 * np.log10(np.maximum(gr, 1e-12)), s=12, color=C_R, zorder=3)
+ax.axhline(-3.0103, color=INK2, lw=0.8, ls=":")
+ax.text(-0.98, -2.2, "-3.01 dB", color=INK2, fontsize=9)
+ax.text(-0.95, -36, "out R", color=INK); ax.text(0.78, -36, "out L", color=INK)
+pan_axis(ax); ax.set_ylim(-40, 2); ax.set_ylabel("gain (dB)")
+ax.set_title("Each side: 0 dB at its hard side, -3 dB at C, silent at the opposite side", loc="left")
+plt.tight_layout(); plt.show()
+```
+
+Selected points (input L):
+
+```{python}
+#| label: tbl-points
+#| tbl-cap: "Measured split-mode gains for input L at every 10th step."
+lines = ["| pan | out L | out R | out L (dB) | out R (dB) |", "|---|---|---|---|---|"]
+for r in [r for r in rows if r["section"] == "split_L"][::10]:
+    lines.append(f'| {r["display"]} | {float(r["g_l"]):.5f} | {float(r["g_r"]):.5f} | '
+                 f'{float(r["db_l"]):.2f} | {float(r["db_r"]):.2f} |')
+Markdown("\n".join(lines))
+```
+
+## Constant power, Split vs Stereo {#constant-power}
+
+Constant power means $g_L^2 + g_R^2 = 1$: a channel sounds equally loud wherever it is panned. Split mode meets this at every step. Stereo mode does not: its pan is a balance that boosts the near side and cuts the far side.
+
+```{python}
+#| label: fig-power
+#| fig-cap: "Total power of input L (out L² + out R²) in dB. Split mode stays at 0 dB; Stereo mode goes from +3 dB at 50L to silence at 50R."
+vs, sl, sr = section("split_L")
+vt, tl, tr = section("stereo_L")
+with np.errstate(divide="ignore"):
+    ps = 10 * np.log10(sl**2 + sr**2)
+    pt = 10 * np.log10(np.maximum(tl**2 + tr**2, 1e-12))
+fig, ax = plt.subplots(figsize=(7.2, 3.4))
+ax.plot(vs, ps, color=C_L, lw=2)
+ax.plot(vt, pt, color=INK2, lw=2, ls="--")
+ax.text(-0.95, 0.6, "Split Stereo: 0.000 dB everywhere", color=INK)
+ax.text(0.05, -9, "Stereo (balance)", color=INK2)
+pan_axis(ax); ax.set_ylim(-20, 4.5); ax.set_ylabel("power of input L (dB)")
+ax.set_title("Only Split Stereo keeps the channel's loudness constant", loc="left")
+plt.tight_layout(); plt.show()
+```
+
+## Stereo mode for comparison
+
+```{python}
+#| label: fig-stereo
+#| fig-cap: "Stereo mode, input L (left) and input R (right). A channel never reaches the opposite output. Lines = √2·cos θ and √2·sin θ."
+fig, axs = plt.subplots(1, 2, figsize=(7.6, 3.3), sharey=True)
+for ax, name, ch in [(axs[0], "stereo_L", "L"), (axs[1], "stereo_R", "R")]:
+    v2, a, b = section(name)
+    own, other = (a, b) if ch == "L" else (b, a)
+    model = math.sqrt(2) * (np.cos(theta(vm)) if ch == "L" else np.sin(theta(vm)))
+    col = C_L if ch == "L" else C_R
+    ax.plot(vm, model, color=col, lw=2, alpha=0.35)
+    ax.scatter(v2[::2], own[::2], s=16, color=col, zorder=3)
+    ax.scatter(v2[::2], other[::2], s=16, color=INK2, zorder=3)
+    ax.text(-0.9 if ch == "L" else -0.1, 1.5, f"out {ch} (own side)", color=INK, fontsize=9)
+    ax.text(-0.9, 0.06, f"out {'R' if ch == 'L' else 'L'} = 0", color=INK2, fontsize=9)
+    ax.set_title(f"input {ch}", loc="left"); pan_axis(ax)
+axs[0].set_ylabel("linear gain"); axs[0].set_ylim(-0.05, 1.62)
+plt.tight_layout(); plt.show()
+```
+
+## Both channels, same law {#both-channels-same-law}
+
+`split_R` sweeps the *right* channel's pan with the right input only. Its gains match `split_L` point for point:
+
+```{python}
+#| label: same-law
+_, l1, r1 = section("split_L"); _, l2, r2 = section("split_R")
+Markdown(f"Largest difference between the two channel sweeps: **{max(np.abs(l1-l2).max(), np.abs(r1-r2).max()):.1e}** (linear gain).")
+```
+
+## Model fit
+
+```{python}
+#| label: fig-residual
+#| fig-cap: "Absolute error |measured − model| per step for both split sweeps (log scale). The error stays at the CSV's 8-decimal rounding."
+fig, ax = plt.subplots(figsize=(7.2, 3.2))
+for name, col in [("split_L", C_L), ("split_R", C_R)]:
+    v3, a, b = section(name)
+    err = np.maximum(np.abs(a - np.cos(theta(v3))), np.abs(b - np.sin(theta(v3))))
+    ax.scatter(v3, np.maximum(err, 1e-10), s=12, color=col, zorder=3)
+ax.set_yscale("log"); ax.set_ylim(1e-10, 1e-5)
+ax.axhline(5e-9, color=INK2, lw=0.8, ls=":"); ax.text(-0.98, 6.5e-9, "CSV rounding (5e-9)", color=INK2, fontsize=9)
+ax.text(0.5, 2e-6, "● split_L   ", color=C_L); ax.text(0.78, 2e-6, "● split_R", color=C_R)
+pan_axis(ax); ax.set_ylabel("abs error (linear gain)")
+ax.set_title("cos / sin fits to the last stored digit", loc="left")
+plt.tight_layout(); plt.show()
+```
+
+```{python}
+#| label: fit-table
+def maxerr(name, f):
+    v4, a, b = section(name); ma, mb = f(v4)
+    return max(np.abs(a - ma).max(), np.abs(b - mb).max())
+k = math.sqrt(2)
+fits = [
+    ("split_L", "cos θ, sin θ", maxerr("split_L", lambda x: (np.cos(theta(x)), np.sin(theta(x))))),
+    ("split_R", "cos θ, sin θ", maxerr("split_R", lambda x: (np.cos(theta(x)), np.sin(theta(x))))),
+    ("stereo_L", "√2·cos θ, 0", maxerr("stereo_L", lambda x: (k*np.cos(theta(x)), 0*x))),
+    ("stereo_R", "0, √2·sin θ", maxerr("stereo_R", lambda x: (0*x, k*np.sin(theta(x))))),
+]
+Markdown("| Section | Model (out L, out R) | Max abs error |\n|---|---|---|\n" +
+         "\n".join(f"| `{s}` | {m} | {e:.1e} |" for s, m, e in fits))
+```
+
+The stereo-mode error of 1 × 10⁻⁵ comes from Live's floor at the silent hard side: Live still passes about -100 dB there instead of exact silence.
+
+## What this means for stereoSplit
+
+The device sets the two channel pans from **Position** $p$ and **Width** $w$ (negative width swaps the sides):
+
+$$
+v_L = \text{clamp}(p - w), \quad v_R = \text{clamp}(p + w), \qquad
+\begin{aligned}
+\text{out L} &= \cos\theta_L \cdot L + \cos\theta_R \cdot R \\
+\text{out R} &= \sin\theta_L \cdot L + \sin\theta_R \cdot R
+\end{aligned}
+$$
+
+```{python}
+#| label: tbl-examples
+#| tbl-cap: "Example matrices from the measured law."
+def gains(p, w):
+    vl, vr = np.clip(p - w, -1, 1), np.clip(p + w, -1, 1)
+    return np.cos(theta(vl)), np.sin(theta(vl)), np.cos(theta(vr)), np.sin(theta(vr))
+ex = [("C, 100 %", 0, 1, "identity (pass-through)"), ("C, 0 %", 0, 0, "mono at centre, both -3 dB"),
+      ("C, −100 %", 0, -1, "L / R swapped"), ("25R, 50 %", 0.5, 0.5, "narrower, moved right"),
+      ("50L, 0 %", -1, 0, "mono, hard left")]
+lines = ["| Position, Width | L→out L | L→out R | R→out L | R→out R | Result |", "|---|---|---|---|---|---|"]
+for name, p, w, note in ex:
+    a, b, c, d = gains(p, w)
+    lines.append(f"| {name} | {a:.4f} | {b:.4f} | {c:.4f} | {d:.4f} | {note} |")
+Markdown("\n".join(lines))
+```
+
+- **Pass-through is exact** at C / 100 %: the default setting does not colour the sound.
+- **Narrowing costs level** for correlated material. At width 0, an identical L and R sum to +3 dB at each output (two -3 dB copies add in amplitude), while uncorrelated material stays level. This is the job of the predicted auto-gain.
+- A null test against Live's own split pan is the check that the gen~ core matches.
+
+## Data
+
+- Raw CSV: `panlaw_20261220-181637.csv` (406 rows; first line `# volume=0.8500000238418579 0.0 dB`).
+- Columns: `section, mode, chan, sweep, value, display, rms_l, rms_r, g_l, g_r, db_l, db_r`; gain = RMS / 0.17761719; dB floor -200 means exact silence.
+- Probe device: `dev-m4l/PanLawProbe` (spec in its `docs/PROBE_SPEC.md`).
