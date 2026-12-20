@@ -2,12 +2,15 @@
  hit_test.js  --  what is under the mouse in the stage-arc field: point, a whisker, empty field or nothing
 
  WHAT   hit(L, state, x, y) -> "point" | "whiskerL" | "whiskerR" | "field" | "none"
-          L      layout from arc_geom (needs L.w, L.h and L.fieldPoint)
-          state  { p, w, monoHidden }: position and width -1..1; whiskers sit on the rim at the channel pans
-                 vL = clamp(p - w) and vR = clamp(p + w) (crossed when w < 0); monoHidden = the whiskers are not shown
+          L      layout from arc_geom (needs L.w, L.h, L.handlePoint and L.tags)
+          state  { p, w, monoHidden }: position and width -1..1; the point and the whiskers sit on the handle arc, the
+                 whiskers at the channel pans vL = clamp(p - w) and vR = clamp(p + w) (crossed when w < 0);
+                 monoHidden = the whiskers and their tags are not shown
           "none" = the pixel is outside the canvas, "field" = inside it but on no handle.
         Grab radii in px: WHISKER_R 10 (disc around a whisker), POINT_R 8 (disc around the point), POINT_CORE 4,
-        OVERLAP 6 (whisker closer to the point than this counts as sitting on it).
+        OVERLAP 6 (whisker closer to the point than this counts as sitting on it), TAG_HIT 7 (half edge of the grab box
+        around an L / R tag centre). A pixel that is on no handle but inside a tag box grabs that whisker (the nearer tag
+        when the boxes overlap).
         Priority: a lone whisker in reach wins over the field. Two whiskers in reach: the nearer one; when they are equally
         near (both on the same spot) the pointer side decides, the whisker with the smaller pan on the left.
         Whisker and point both in reach: if the whisker is OVERLAP or more away from the point, the nearer of the two wins;
@@ -22,6 +25,7 @@ var WHISKER_R = 10;
 var POINT_R = 8;
 var POINT_CORE = 4;
 var OVERLAP = 6;
+var TAG_HIT = 7;
 var TIE = 0.5;   // two whisker distances closer than this count as equal
 
 // clamp1(v): v limited to hard left / right.
@@ -40,7 +44,7 @@ function whiskerCands(L, state, pt, x, y) {
     var out = [];
     if (state.monoHidden) return out;
     [["whiskerL", clamp1(state.p - state.w)], ["whiskerR", clamp1(state.p + state.w)]].forEach(function (a) {
-        var c = L.fieldPoint(a[1], 1), d = dist(c, x, y);
+        var c = L.handlePoint(a[1]), d = dist(c, x, y);
         if (d <= WHISKER_R) out.push({ id: a[0], d: d, pan: a[1], apart: dist(c, pt.x, pt.y) });
     });
     return out;
@@ -58,10 +62,21 @@ function pickWhisker(cands, x, ptx) {
     return a.d < b.d ? a : b;
 }
 
+// tagHit(L, state, x, y): "whiskerL" / "whiskerR" when (x, y) is inside a tag box, else null.
+function tagHit(L, state, x, y) {
+    if (state.monoHidden) return null;
+    var t = L.tags(clamp1(state.p - state.w), clamp1(state.p + state.w)), best = null, bestD = 1e9;
+    [["whiskerL", t.L], ["whiskerR", t.R]].forEach(function (a) {
+        var d = dist(a[1], x, y);
+        if (Math.abs(x - a[1].x) <= TAG_HIT && Math.abs(y - a[1].y) <= TAG_HIT && d < bestD) { best = a[0]; bestD = d; }
+    });
+    return best;
+}
+
 // hit(L, state, x, y): the handle under pixel (x, y), see the header.
 function hit(L, state, x, y) {
     if (x < 0 || y < 0 || x > L.w || y > L.h) return "none";
-    var pt = L.fieldPoint(state.p, 1);
+    var pt = L.handlePoint(state.p);
     var dP = dist(pt, x, y);
     var best = pickWhisker(whiskerCands(L, state, pt, x, y), x, pt.x);
     if (best && dP <= POINT_R) {
@@ -69,9 +84,10 @@ function hit(L, state, x, y) {
         return dP <= POINT_CORE ? "point" : best.id;
     }
     if (best) return best.id;
-    return dP <= POINT_R ? "point" : "field";
+    if (dP <= POINT_R) return "point";
+    return tagHit(L, state, x, y) || "field";
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { hit: hit, WHISKER_R: WHISKER_R, POINT_R: POINT_R, POINT_CORE: POINT_CORE, OVERLAP: OVERLAP };
+    module.exports = { hit: hit, WHISKER_R: WHISKER_R, POINT_R: POINT_R, POINT_CORE: POINT_CORE, OVERLAP: OVERLAP, TAG_HIT: TAG_HIT };
 }
