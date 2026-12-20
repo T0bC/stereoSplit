@@ -6,5 +6,5 @@
   "main_view": ["obj-20", "obj-21", "obj-22", "obj-23"],
   "live_ready": ["obj-30", "obj-31", "obj-35"],
   "about": ["obj-40", "obj-50", "obj-51", "obj-52", "obj-53", "obj-54", "obj-55", "obj-56", "obj-57", "obj-58", "obj-59"],
-  "controls": ["obj-60", "obj-61", "obj-62", "obj-63", "obj-64", "obj-65", "obj-66", "obj-69", "obj-70", "obj-71", "obj-72", "obj-73", "obj-74"]
+  "controls": ["obj-60", "obj-61", "obj-62", "obj-63", "obj-64", "obj-71", "obj-72", "obj-73"]
 }
