@@ -32,7 +32,7 @@ function grab(m, state, v, mods) { var q = pos(v); return m.down(q.x, q.y, mods 
 function move(m, v, mods) { var q = pos(v); return m.drag(q.x, q.y, mods || NOALT); }
 
 check(typeof mouse.create === "function", "create() exported");
-check(mouse.WHEEL_STEP > 0 && mouse.WHEEL_STEP <= 0.2, "WHEEL_STEP sensible: " + mouse.WHEEL_STEP);
+check(mouse.WHEEL_STEP === 0.1, "WHEEL_STEP = 0.1 (one notch = 10 % width): " + mouse.WHEEL_STEP);
 var m = mouse.create(ht.hit);
 ["down", "drag", "up", "wheel", "dblclick", "held"].forEach(function (n) { check(typeof m[n] === "function", n + " method"); });
 
