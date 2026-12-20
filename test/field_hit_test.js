@@ -43,6 +43,15 @@ var narrow = geom.layout(120, 60), nb = narrow.agButton;
 check(ht.hit(narrow, st(0, 1), nb.x + 2, nb.y + 2) === "agButton", "button before the field in a small canvas");
 check(ht.hit(narrow, st(1, 1), -5, 3) === "none", "outside the canvas is still none");
 
+// --- chips and info icon: own targets, tested right after the button (they win over what lies under them)
+["monoChip", "swapChip", "infoIcon"].forEach(function (k) {
+    var r = L[k];
+    check(ht.hit(L, st(0, 1), r.x + r.w / 2, r.y + r.h / 2) === k, k + ": centre");
+    check(ht.hit(L, st(0, 1), r.x, r.y) === k && ht.hit(L, st(0, 1), r.x + r.w - 0.5, r.y + r.h - 0.5) === k, k + ": corners");
+    check(ht.hit(L, st(0, 1), r.x - 1, r.y + 3) !== k && ht.hit(L, st(0, 1), r.x + r.w, r.y + 3) !== k, k + ": just left / right misses");
+    check(ht.hit(L, st(0, 1), r.x + 3, r.y + r.h) !== k, k + ": just below misses");
+});
+
 // --- point
 var s = st(0.2, 0.5);
 check(hitAt(s, rim(0.2)) === "point", "exactly on the point");
