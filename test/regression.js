@@ -10,11 +10,11 @@
  SCENARIOS
    unbound          paint before buffers() (arc without particles, default size)
    bound            buffers bound, repeated frames and bang
-   params           setPosition / setWidth / viewpath messages move the point, whiskers and badge
-   grains           new grains in the ring become particles (output path, then input path)
+   params           setPosition / setWidth messages move the point, whiskers and the swap chip
+   grains           new grains in the ring become output particles
    mono             input correlation near 1 for a while hides the whiskers
-   mouse            drag the point, drag a whisker, wheel while held, double click (parameter values sent out)
-   resize           sizes 420 x 169 -> 212 x 100 -> 420 x 169
+   mouse            drag the point, drag a whisker (also by its tag), wheel while held, hover readout, double click (parameter values sent out)
+   resize           sizes 392 x 161 -> 212 x 100 -> 392 x 161
    theme            theme request (token names on the outlet), replies change the colours, unknown token ignored
    unknown_buffer   buffers() with a buffer that does not exist (one Console error line, paint still works)
  Extra mode "none" (no module can be found): every message and paint must still run without an exception; the Console
@@ -27,12 +27,12 @@ var RESULTS = {};
 var LOADER = {};         // distinct "modules loaded via ..." Console lines seen (not part of the golden)
 var cur = null;          // current scenario record
 
-// begin(): fresh buffers + a freshly loaded entry file, size 420 x 169
+// begin(): fresh buffers + a freshly loaded entry file, size 392 x 161
 function begin() {
     FX.reset();
     TEST.cache = {}; TEST.reqLog = []; TEST.posts = [];
     TEST.nStrokes = 0; TEST.nBlits = 0; TEST.colors = {}; TEST.out = [];
-    mgraphics.size = [420, 169];
+    mgraphics.size = [392, 161];
     mgraphics.cmds = [];
     cur = { frames: [], texts: [] };
     DEBUG_ON = true;   // goldens include the informational Console lines
@@ -78,8 +78,8 @@ function ticking(fn) {
     try { fn(); } finally { Date.now = saved; }
 }
 
-// pt(pos, corr): pixel of a field position in the 420 x 169 layout
-function pt(pos, corr) { return mGeom.layout(420, 169).fieldPoint(pos, corr); }
+// pt(pos, corr): pixel of a field position in the 392 x 161 layout (corr 1 = the handle on the frame outside the rim)
+function pt(pos, corr) { var L = mGeom.layout(392, 161); return corr === 1 ? L.handlePoint(pos) : L.fieldPoint(pos, corr); }
 
 // Loader failure check (require mode "none": no module can be found): every message and paint must still run
 // without an exception; the Console gets one "could not load module" line per module.
@@ -88,7 +88,7 @@ if (TEST.reqMode === "none") {
     try {
         begin(); bind(); frame(); frame();
         anything(1, 0, 0, 1); theme(); frame();
-        bang(); onresize(420, 169); frame();
+        bang(); onresize(392, 161); frame();
         failRes.frames = cur.frames.length; failRes.posts = TEST.posts.slice();
     } catch (e) { failRes.error = String(e); }
     print("@@RESULT@@" + JSON.stringify({ mode: "none", loaderFail: failRes }));
@@ -109,7 +109,7 @@ run("resize", function () {
     begin(); bind();
     frame();
     mgraphics.size = [212, 100]; onresize(212, 100); frame();
-    mgraphics.size = [420, 169]; onresize(420, 169); frame();
+    mgraphics.size = [392, 161]; onresize(392, 161); frame();
 });
 
 run("theme", function () {
@@ -133,7 +133,7 @@ run("params", function () {
     setPosition(-25); frame();
     setWidth(-60); frame();            // swapped: swap colour + badge
     setPosition(50); setWidth(0); frame();
-    viewpath(0); frame();
+    setPosition(-100); setWidth(100); frame();      // both whiskers clamped to the left end
 });
 
 run("grains", function () {
@@ -146,7 +146,7 @@ run("grains", function () {
         }
         FX.put(2, 6); bang(); frame();
         bang(); frame();
-        viewpath(0); FX.put(2, 12); bang(); frame();
+        FX.put(2, 12); bang(); frame();
     });
 });
 
@@ -173,6 +173,10 @@ run("mouse", function () {
     onidle(q.x, q.y); frame(); onidleout();
     q = pt(1, 1); onclick(q.x, q.y, 1, 0, 0, 0, 0);
     q = pt(0.2, 1); ondrag(q.x, q.y, 1, 0, 0, 0, 1); frame();       // Alt: one whisker
+    ondrag(q.x, q.y, 0, 0, 0, 0, 0);
+    var cl = function (v) { return Math.max(-1, Math.min(1, v)); };
+    q = mGeom.layout(392, 161).tags(cl(state.p - state.w), cl(state.p + state.w)).R; onclick(q.x, q.y, 1, 0, 0, 0, 0);   // R tag grabs whisker R
+    q = pt(0.9, 1); ondrag(q.x, q.y, 1, 0, 0, 0, 0); frame();
     ondrag(q.x, q.y, 0, 0, 0, 0, 0);
     q = pt(0.3, 0); ondblclick(q.x, q.y, 1, 0, 0, 0, 0); frame();
 });
