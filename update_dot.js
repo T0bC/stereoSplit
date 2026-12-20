@@ -1,5 +1,5 @@
 /*
- * update_dot.js - v8ui: the small red update dot on the strip button.
+ * update_dot.js - v8ui: the small red update dot at the top right corner of the info icon.
  *
  * What: draws nothing until `update 1` arrives, then a filled, antialiased disc in the record colour
  *       that fills the box. Ignores clicks (the box has `ignoreclick 1`).
