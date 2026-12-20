@@ -13,6 +13,9 @@
         corrToRadius(L, corr) / radiusToCorr(L, r)  correlation -1..1 <-> radius (both clamp)
         polarToXY(L, theta, r) / xyToPolar(L, x, y) -> { x, y } / { theta, r }
         fieldPoint(L, pos, corr) -> { x, y }; posAt(L, x, y) -> position -1..1 under a pixel
+        L.chipRight = w - 24 (right edge of the top-right chips, the info icon corner is free) and
+        L.agButton = { x, y, w, h } (the Auto Gain button: 60 x 13 px, right edge at chipRight, 20 px from the top = directly
+        under the L/R SWAP chip)
         handlePoint(L, pos) -> { x, y } on the handle arc; tags(L, vL, vR) -> { L: {x, y}, R: {x, y} } centres of the L / R
         tag boxes (TAG px square, moved 14 px apart sideways while the whiskers are closer than 0.3 rad)
  WHY    The view draws and the mouse reads the same arc; one place defines how position and correlation map to pixels.
@@ -29,6 +32,10 @@ var TAG = 11;                    // edge of an L / R tag box, px
 var TAG_OFF = 13;                // tag centre radius minus handle radius, px
 var TAG_STEP = 7;                // sideways shift of a tag while the whiskers are close, px
 var TAG_NEAR = 0.3;              // whiskers closer than this (radians) count as close
+var ICON_ROOM = 24;              // free strip at the right edge for the info icon, px
+var AG_Y = 20;                   // top of the Auto Gain button: chip top 4 + chip height 13 + 3 gap
+var AG_W = 60;                   // button width, px (fits "AG -3.0 dB" at the chip font)
+var AG_H = 13;                   // button height = chip height
 
 // clamp(x, lo, hi): x limited to [lo, hi].
 function clamp(x, lo, hi) {
@@ -98,6 +105,8 @@ function tags(L, vL, vR) {
 function layout(w, h) {
     var rm = h - 12 - Math.ceil(TAG_OFF + TAG / 2) - HANDLE_GAP;
     var L = { w: w, h: h, cx: w / 2, cy: h - 12, rm: rm, rh: rm + HANDLE_GAP, tag: TAG, r0: rm * 0.16, span: SPAN };
+    L.chipRight = w - ICON_ROOM;
+    L.agButton = { x: L.chipRight - AG_W, y: AG_Y, w: AG_W, h: AG_H };
     L.fieldPoint = function (pos, corr) { return fieldPoint(L, pos, corr); };
     L.polar = function (theta, r) { return polarToXY(L, theta, r); };
     L.handlePoint = function (pos) { return handlePoint(L, pos); };
