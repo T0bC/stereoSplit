@@ -7,7 +7,7 @@
     {"box": {"id": "obj-64", "maxclass": "message", "numinlets": 2, "numoutlets": 1, "outlettype": [""], "patching_rect": [2540.0, 110.0, 90.0, 22.0], "text": "panWidth $1"}},
     {"box": {"id": "obj-71", "maxclass": "message", "numinlets": 2, "numoutlets": 1, "outlettype": [""], "patching_rect": [2400.0, 190.0, 100.0, 22.0], "text": "setPosition $1"}},
     {"box": {"id": "obj-72", "maxclass": "message", "numinlets": 2, "numoutlets": 1, "outlettype": [""], "patching_rect": [2540.0, 190.0, 90.0, 22.0], "text": "setWidth $1"}},
-    {"box": {"id": "obj-73", "maxclass": "newobj", "numinlets": 1, "numoutlets": 4, "outlettype": ["", "", "", ""], "patching_rect": [2400.0, 260.0, 180.0, 22.0], "text": "route position width autogain"}},
+    {"box": {"id": "obj-73", "maxclass": "newobj", "numinlets": 1, "numoutlets": 5, "outlettype": ["", "", "", "", ""], "patching_rect": [2400.0, 260.0, 180.0, 22.0], "text": "route position width autogain about"}},
     {"box": {"id": "obj-74", "maxclass": "live.toggle", "numinlets": 1, "numoutlets": 1, "outlettype": [""], "parameter_enable": 1, "patching_rect": [2680.0, 70.0, 15.0, 15.0], "saved_attribute_attributes": {"valueof": {"parameter_enum": ["Off", "On"], "parameter_longname": "Auto Gain", "parameter_mmax": 1, "parameter_modmode": 0, "parameter_shortname": "Auto Gain", "parameter_type": 2, "parameter_initial_enable": 1, "parameter_initial": [1], "parameter_linknames": 1, "parameter_annotation_name": "Auto Gain"}}, "varname": "AutoGain", "annotation": "Keeps the loudness steady while Position and Width change, so comparing settings is fair. Off: the level follows the panning as it is.", "hint": "Keeps the loudness steady while Position and Width change, so comparing settings is fair. Off: the level follows the panning as it is.", "annotation_name": "Auto Gain"}},
     {"box": {"id": "obj-75", "maxclass": "message", "numinlets": 2, "numoutlets": 1, "outlettype": [""], "patching_rect": [2680.0, 110.0, 90.0, 22.0], "text": "autoGain $1"}},
     {"box": {"id": "obj-76", "maxclass": "message", "numinlets": 2, "numoutlets": 1, "outlettype": [""], "patching_rect": [2680.0, 190.0, 110.0, 22.0], "text": "setAutoGain $1"}}
@@ -24,6 +24,7 @@
     {"patchline": {"source": ["obj-73", 0], "destination": ["obj-61", 0]}},
     {"patchline": {"source": ["obj-73", 1], "destination": ["obj-62", 0]}},
     {"patchline": {"source": ["obj-73", 2], "destination": ["obj-74", 0]}},
+    {"patchline": {"source": ["obj-73", 3], "destination": ["obj-50", 0]}},
     {"patchline": {"source": ["obj-74", 0], "destination": ["obj-75", 0]}},
     {"patchline": {"source": ["obj-75", 0], "destination": ["obj-5", 0]}},
     {"patchline": {"source": ["obj-74", 0], "destination": ["obj-76", 0]}},
