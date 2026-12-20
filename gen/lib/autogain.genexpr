@@ -1,0 +1,40 @@
+// autogain.genexpr  --  gen~ part: loudness compensation of the pan matrix (auto gain)
+//
+// WHAT   Predicts the power change the pan matrix causes from the slow INPUT statistics (stPL, stPR, stX, 300 ms) and this
+//        sample's smoothed pan gains (panGLL .. panGRR), as the dB gain that restores the input power (autoGainDb in
+//        gen/lib/stereo_funcs.genexpr, clamped to +-6 dB). Auto Gain Off = target 0 dB. The applied dB (agDb) follows the
+//        target through a one-pole filter on the DB value (time constant 50 ms): a move of Position / Width changes the
+//        gains at once, the compensation glides, and Off slews back to unity instead of jumping. agDb is snapped to exactly
+//        0 once Off has settled (below 1e-6 dB), so unity is bit-exact and no denormals build up.
+//        The linear gain 10^(agDb / 20) is applied to panOutL / panOutR, i.e. BEFORE the output peaks and the output
+//        analysis: the scope and the meters show the compensated signal.
+// WHY    Position / Width changes alter the loudness of the image (e.g. L = R collapsed to mono loses 3 dB); a fair
+//        before / after comparison needs the level to stay put. Slewing in dB keeps the glide even in loudness.
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/autogain.genexpr
+//        stands in gen/main.genexpr, after split_pan and before the output peaks / analysis. Inputs: panOutL, panOutR and
+//        panGLL, panGLR, panGRL, panGRR (gen/lib/split_pan.genexpr), stPL, stPR, stX of the input pair (read before this
+//        sample's update: one sample old), Param autoGain (0 / 1). Outputs: panOutL, panOutR (scaled), agDb (applied dB,
+//        published in the meta buffer). Declarations in gen/main.genexpr: Param autoGain (1), Histories agDb (0),
+//        agCoef (0.001), agSrLast (-1).
+
+// slew coefficient 1 - exp(-1 / (0.05 s * samplerate)), only when the sample rate changed
+if (samplerate != agSrLast) {
+    agCoef = 1 - exp(-1 / (0.05 * samplerate));
+    agSrLast = samplerate;
+}
+
+// target in dB (0 while Off), then the one-pole slew on the dB value
+agTarget = 0;
+if (autoGain > 0.5) {
+    agTarget = autoGainDb(stPL, stPR, stX, panGLL, panGLR, panGRL, panGRR);
+}
+agDb = agDb + agCoef * (agTarget - agDb);
+if (agTarget == 0 && abs(agDb) < 1e-6) {
+    agDb = 0;
+}
+
+// linear gain 10^(dB / 20) = exp(dB ln(10) / 20), applied to the panned signal
+agLin = exp(agDb * 0.11512925464970229);
+panOutL = panOutL * agLin;
+panOutR = panOutR * agLin;
