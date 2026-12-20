@@ -1,0 +1,79 @@
+/*
+ style.css  --  look of the stereoSplit demo page
+
+ WHAT   Page layout (follows the visitor's light / dark setting) and the Live-style frame around the device
+        replica: transport bar, device title bar, scope area and the Info box.
+ WHY    The device itself always looks like Live's dark theme, so everything inside .live uses fixed dark
+        colours; only the text around it switches with prefers-color-scheme.
+*/
+
+:root {
+    --page: #f4f4f2; --ink: #1f2023; --muted: #5d6068; --line: #d6d6d2; --card: #ffffff; --accent: #c76a00;
+    --font: "Ableton Sans Medium", "Inter", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --dv-bg: #424242; --dv-field: #262626; --dv-edge: #1b1b1b; --dv-text: #c9c9c9; --dv-label: #a8a8a8; --dv-on: #ffa42c;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --page: #16171a; --ink: #dcdcdc; --muted: #9a9ca3; --line: #2b2d33; --card: #1b1c20; --accent: #ff9f2e;
+        color-scheme: dark;
+    }
+}
+:root[data-theme="dark"] {
+    --page: #16171a; --ink: #dcdcdc; --muted: #9a9ca3; --line: #2b2d33; --card: #1b1c20; --accent: #ff9f2e;
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--page); color: var(--ink); }
+body { margin: 0; font: 15px/1.55 var(--font); padding-inline: max(16px, env(safe-area-inset-left, 0px)); overflow-x: hidden; }
+.wrap { max-width: 680px; margin: 0 auto; padding-block: 24px 40px; }
+h1 { font: 600 28px/1.2 var(--font); margin: 0 0 6px; }
+h2 { font: 600 17px/1.3 var(--font); margin: 0 0 6px; }
+p { margin: 0 0 8px; }
+a { color: var(--accent); }
+.lead { font-size: 16px; }
+.muted { color: var(--muted); font-size: 13px; }
+.links { margin-top: 10px; }
+.links a.btn { display: inline-block; font: 600 13px var(--font); background: var(--accent); color: #fff; text-decoration: none; border-radius: 6px; padding: 7px 14px; margin-right: 12px; }
+.links a.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.stage { padding-block: 10px; margin-top: 10px; }
+.live { width: 402px; max-width: 100%; background: #2b2b2b; border: 1px solid #1b1b1b; border-radius: 4px; color: var(--dv-text);
+    font: 11px/1.3 var(--font); user-select: none; -webkit-user-select: none; }
+#status { font: 11px/1.4 var(--font); color: var(--muted); min-height: 1.4em; }
+
+/* transport */
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; background: #333; border-bottom: 1px solid #1b1b1b; }
+.transport button.tp { width: 30px; height: 22px; background: #262626; border: 1px solid #1b1b1b; border-radius: 2px; display: flex;
+    align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.transport button.tp svg { width: 12px; height: 12px; fill: #c9c9c9; }
+.transport button.tp[aria-pressed="true"] { background: #8bd44c; }
+.transport button.tp[aria-pressed="true"] svg { fill: #14200a; }
+.transport .tlabel { color: var(--dv-label); font-size: 11px; }
+.seg { display: flex; }
+.seg button { height: 22px; padding: 0 9px; background: #262626; border: 1px solid #1b1b1b; border-left-width: 0; color: #c9c9c9; font: 11px var(--font); cursor: pointer; }
+.seg button:first-child { border-left-width: 1px; border-radius: 2px 0 0 2px; }
+.seg button:last-child { border-radius: 0 2px 2px 0; }
+.seg button[aria-pressed="true"] { background: var(--dv-on); color: #1c1306; }
+.transport button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* device */
+.scroller { overflow-x: auto; background: #2b2b2b; }
+.devwrap { width: 400px; }
+.titlebar { height: 16px; background: #565656; color: #e0e0e0; font: 600 11px/16px var(--font); padding-left: 22px; position: relative; }
+.titlebar::before { content: ""; position: absolute; left: 5px; top: 4px; width: 8px; height: 8px; background: var(--dv-on); border-radius: 1px; }
+.dev { position: relative; height: 169px; width: 400px; background: var(--dv-bg); }
+.dev canvas { position: absolute; left: 4px; top: 4px; background: #121212; cursor: crosshair; }
+.dev a.info-icon { position: absolute; left: 380px; top: 8px; width: 12px; height: 12px; display: block; text-decoration: none; }
+.dev a.info-icon svg { display: block; width: 12px; height: 12px; fill: var(--dv-text); fill-rule: evenodd; opacity: .7; }
+.dev a.info-icon:hover svg { opacity: 1; }
+
+/* info box */
+.info { min-height: 62px; padding: 8px 10px; background: #2b2b2b; border-top: 1px solid #1b1b1b; font-size: 12px; line-height: 1.45; color: #bdbdbd; }
+.info b { display: block; color: #e6e6e6; font-weight: 700; margin-bottom: 2px; }
+.info .hint { color: #8a8a8a; }
+
+.howto { margin-top: 18px; }
+.howto ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+.howto li { margin-bottom: 6px; }
+.howto li b { color: var(--ink); font-weight: 600; }
+footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
