@@ -11,7 +11,7 @@ files you can read, diff and grep. `python3 tools/amxd.py pack` merges it back i
 - Every box has an **id** like `obj-91`. Max assigns it when the box is created. It has **no meaning**:
   it is just how patchlines name their ends. `obj-22:0 -> obj-23:0` = outlet 0 of `obj-22` into inlet 0 of
   `obj-23`.
-- Boxes that are scripted or are UI controls also have a **varname** (`mainView`, `Enable`, `exampleDial`).
+- Boxes that are scripted or are UI controls also have a **varname** (`mainView`, `infoIcon`).
   That is the readable name; use it where you can.
 - To find out what an id is, don't search the files by hand:
 
@@ -40,25 +40,17 @@ The `"_about"` key at the top of `sections.json` and `order.json` is a note for 
 
 | Section | Concern |
 |---|---|
-| `audio_io` | `plugin~ 1 2 3 4` (main L / R + sidechain L / R) -> gen~ inlets 1..4; `plugout~` plays gen~ outlets 1 / 2 (3 boxes) |
-| `dsp_gen` | the `gen~` box (4 in, 2 out); its code lives in `gen/main.genexpr` (the codebox only holds `// @include gen/main.genexpr`); pass-through + peak meters into `---meta` |
+| `audio_io` | `plugin~ 1 2` (main L / R) -> gen~ inlets 1 / 2; `plugout~` plays gen~ outlets 1 / 2 (3 boxes) |
+| `dsp_gen` | the `gen~` box (2 in, 2 out); its code lives in `gen/main.genexpr` (the codebox only holds `// @include gen/main.genexpr`); pass-through + peak meters into `---meta` |
 | `buffers` | `buffer~ ---meta` (16 x 1) and the load-time setup: `loadbang` -> one `t b b b b` fixes the order (1 `metaBuf ---meta` to gen~, 2 `buffers ---meta` to the view, 3 `theme` to the view, 4 start the redraw `qmetro`) |
 | `main_view` | `v8ui main_view.js` (presentation 300 x 150), its `qmetro 33` redraw timer, `live.colors` (theme tokens; its bang outlet re-sends `theme`) |
-| `sidechain_routing` | `live.thisdevice` (Live API ready) -> `t b b b b b` fans the ready bang out (ui_dim colours, info icon, update dot, update check, sc_routing.js); `js sc_routing.js` + the two hidden enum params **SC From** / **SC Tap** (audio sidechain only) + a "Sidechain" label |
+| `live_ready` | `live.thisdevice` (Live API ready) -> `t b b b` fans the ready bang out, right to left (info icon, update dot, update check) |
 | `about` | `v8ui info_icon.js` (varname `infoIcon`) + `v8ui update_dot.js` + 2 `live.colors`, `route open` -> `; max launchbrowser $1`, `js update_check.js` with its `check` message and `qmetro 2000` -> `poll` |
-| `ui_dim` | the real parameters **Enable** (live.text toggle, outputmode 1) and **Example** (`live.dial`, varname `exampleDial`), `js ui_dim.js` (Enable / device on-off / colours in, `script sendbox` out), `live.colors`, `thispatcher` |
 
 ## Parameters
 
-Live parameters (every box with a longname must be in `parameters.json`):
-
-| Longname | Box | Type | Notes |
-|---|---|---|---|
-| `Enable` | live.text toggle | enum Off / On, initial Off | bank `Main` slot 1 |
-| `Example` | live.dial `exampleDial` | float 0..100 %, initial 50, modulation Bipolar | bank `Main` slot 2; dimmed while Enable / device is off |
-| `SC From`, `SC Tap` | live.menu (hidden from automation) | enum, filled by `sc_routing.js` | not in a bank |
-
-One parameter bank `Main` (Enable, Example; the rest `-`).
+The device has no Live parameters yet (`parameters.json` holds no entries and no parameter bank). Phase 3 adds
+Position, Width and Auto Gain; every box with a longname must then be in `parameters.json` (and in a bank).
 
 ## Adding to the template
 

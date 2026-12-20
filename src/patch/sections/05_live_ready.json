@@ -1,0 +1,13 @@
+{
+  "boxes": [
+    {"box": {"hidden": 0, "id": "obj-30", "maxclass": "comment", "numinlets": 1, "numoutlets": 0, "patching_rect": [1200, 8, 520, 48], "text": "LIVE READY: live.thisdevice fires when the Live API is ready; t b b b fans that bang out (update check, update dot, info icon), right to left"}},
+    {"box": {"id": "obj-31", "maxclass": "newobj", "numinlets": 1, "numoutlets": 3, "outlettype": ["bang", "int", "int"], "patching_rect": [1200.0, 70.0, 83.0, 22.0], "text": "live.thisdevice"}},
+    {"box": {"id": "obj-35", "maxclass": "newobj", "numinlets": 1, "numoutlets": 3, "outlettype": ["bang", "bang", "bang"], "patching_rect": [1200.0, 105.0, 100.0, 22.0], "text": "t b b b"}}
+  ],
+  "lines": [
+    {"patchline": {"source": ["obj-31", 0], "destination": ["obj-35", 0]}},
+    {"patchline": {"source": ["obj-35", 0], "destination": ["obj-57", 0]}},
+    {"patchline": {"source": ["obj-35", 1], "destination": ["obj-51", 0]}},
+    {"patchline": {"source": ["obj-35", 2], "destination": ["obj-50", 0]}}
+  ]
+}

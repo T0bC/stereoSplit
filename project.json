@@ -14,8 +14,6 @@
   "tests": [
     { "file": "test/main_view_smoke_test.js", "ok": "MAIN VIEW TEST OK" },
     { "file": "test/shape_model_test.js",     "ok": "SHAPE TEST OK" },
-    { "file": "test/ui_dim_test.js",          "ok": "UI DIM TEST OK" },
-    { "file": "test/sc_routing_test.js",      "ok": "SC ROUTING TEST OK" },
     { "file": "test/axes_test.js",            "ok": "AXES TEST OK" }
   ],
   "regression": { "script": "test/regression.js", "golden": "test/golden/regression.json",

@@ -1,16 +1,14 @@
 // main.genexpr  --  stereoSplit gen~ entry (codebox body): pass-through + peak-hold meters
 //
-// WHAT   Passes the main audio through unchanged (in1 / in2 -> out1 / out2) and measures four peak-hold levels:
-//        main L / R (in1 / in2) and sidechain L / R (in3 / in4). Every 256 samples they are written, linear, into
-//        the meta buffer (Buffer metaBuf):
-//          frame 0 main peak L   frame 1 main peak R   frame 2 sidechain peak L   frame 3 sidechain peak R
-//          frame 4 sample rate   frames 5..15 reserved
+// WHAT   Passes the main audio through unchanged (in1 / in2 -> out1 / out2) and measures two peak-hold levels:
+//        main L / R (in1 / in2). Every 256 samples they are written, linear, into the meta buffer (Buffer metaBuf):
+//          frame 0 main peak L   frame 1 main peak R   frame 4 sample rate   frames 2, 3, 5..15 unused
 //        A peak is held until a higher one arrives and then decays exponentially (Param meterDecayMs = time constant).
 //        main_view.js reads the buffer and draws the bars.
 // WHY    Smallest complete gen~ part: shows the declaration block, the buffer name binding and the poke style, and is
 //        the place to add DSP.
-// INPUTS  in1, in2 main audio left / right (plugin~ outlets 0 / 1); in3, in4 sidechain left / right (plugin~ outlets 2 / 3).
-//        gen~ therefore has 4 inlets (inlet 1 also takes messages) and 2 outlets.
+// INPUTS  in1, in2 main audio left / right (plugin~ outlets 0 / 1).
+//        gen~ therefore has 2 inlets (inlet 1 also takes messages) and 2 outlets.
 // OUTPUTS out1, out2 main audio left / right (-> plugout~)
 // BUFFERS Buffer metaBuf is bound by the message "metaBuf <buffer name>" to gen~ inlet 1 (the patch sends
 //        "metaBuf ---meta" at loadbang, the same way as the buffer names of the first device built with this template).
@@ -27,10 +25,8 @@ Buffer metaBuf;            // 16 frames x 1 ch, see the header
 History mDecay(0.999);     // per-sample decay factor of the held peaks
 History mSrLast(-1);       // sample rate the decay factor was computed for (-1 = none yet)
 History mDecLast(-1);      // meterDecayMs the decay factor was computed for
-History pkL(0);            // held peaks (linear): main L / R, sidechain L / R
+History pkL(0);            // held peaks (linear): main L / R
 History pkR(0);
-History pkSL(0);
-History pkSR(0);
 History mCnt(0);           // samples since the last buffer write
 
 // decay factor, only when the sample rate or the time constant changed
@@ -47,16 +43,12 @@ out2 = in2;
 // peak hold: a higher sample replaces the held value, otherwise it decays
 pkL = max(abs(in1), pkL * mDecay);
 pkR = max(abs(in2), pkR * mDecay);
-pkSL = max(abs(in3), pkSL * mDecay);
-pkSR = max(abs(in4), pkSR * mDecay);
 
 // publish every 256 samples
 mCnt = mCnt + 1;
 if (mCnt >= 256) {
     poke(metaBuf, pkL, 0, 0);
     poke(metaBuf, pkR, 1, 0);
-    poke(metaBuf, pkSL, 2, 0);
-    poke(metaBuf, pkSR, 3, 0);
     poke(metaBuf, samplerate, 4, 0);
     mCnt = 0;
 }
