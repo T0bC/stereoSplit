@@ -17,8 +17,10 @@
           dblclick(x, y, L, state)  on the point: p = 0; on a whisker: w = 1; on empty field: p = 0 and w = 1
           held()              "point" | "whiskerL" | "whiskerR" | null, for highlighting
         WHEEL_STEP = 0.05 per unit of dy: one notch (dy 1) changes the width by 5 %.
+ HELPER wheelDelta(args) -> vertical wheel amount from the arguments of the v8ui onwheel handler: the 10th argument when
+        there are 10 or more (the 8 mouse arguments first, then dx, dy), else the 4th (x, y, dx, dy); 0 when missing.
  WHY    The only place where mouse gestures become parameter values; kept free of Max calls so it can be unit-tested.
- API    module.exports = { create, WHEEL_STEP }. Pure logic, no Max or drawing calls.
+ API    module.exports = { create, wheelDelta, WHEEL_STEP }. Pure logic, no Max or drawing calls.
 */
 
 "use strict";
@@ -28,6 +30,13 @@ var WHEEL_STEP = 0.05;
 // clamp1(v): v limited to -1..1.
 function clamp1(v) {
     return v < -1 ? -1 : (v > 1 ? 1 : v);
+}
+
+// wheelDelta(args): vertical wheel amount out of the onwheel arguments (layout unknown: both forms are accepted).
+function wheelDelta(args) {
+    var a = Array.prototype.slice.call(args);
+    var d = a.length >= 10 ? a[9] : a[3];
+    return typeof d === "number" && isFinite(d) ? d : 0;
 }
 
 // create(hit): a new mouse state machine (see the header for the methods).
@@ -107,5 +116,5 @@ function create(hit) {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { create: create, WHEEL_STEP: WHEEL_STEP };
+    module.exports = { create: create, wheelDelta: wheelDelta, WHEEL_STEP: WHEEL_STEP };
 }
