@@ -63,9 +63,6 @@ a { color: var(--accent); }
 .titlebar::before { content: ""; position: absolute; left: 5px; top: 4px; width: 8px; height: 8px; background: var(--dv-on); border-radius: 1px; }
 .dev { position: relative; height: 169px; width: 400px; background: var(--dv-bg); }
 .dev canvas { position: absolute; left: 4px; top: 4px; background: #121212; cursor: crosshair; }
-.dev a.info-icon { position: absolute; left: 380px; top: 8px; width: 12px; height: 12px; display: block; text-decoration: none; }
-.dev a.info-icon svg { display: block; width: 12px; height: 12px; fill: var(--dv-text); fill-rule: evenodd; opacity: .7; }
-.dev a.info-icon:hover svg { opacity: 1; }
 
 /* info box */
 .info { min-height: 62px; padding: 8px 10px; background: #2b2b2b; border-top: 1px solid #1b1b1b; font-size: 12px; line-height: 1.45; color: #bdbdbd; }
