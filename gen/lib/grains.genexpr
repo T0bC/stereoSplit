@@ -16,23 +16,24 @@
 //        (window length in samples). Declarations in gen/main.genexpr: the Buffer grainBuf and, per instance, the Histories
 //        grSL@@, grSR@@, grSX@@, grELo@@, grEMid@@, grEHi@@ (all 0).
 
-// window sums
+// window values: assigned before the block (a variable first assigned inside an if block is local to it), and the
+// function results go into variables first: a function call used directly as a poke argument broke the gen~ compiler
+grInv = 1 / grWin;
+grPos = 0;
+grCor = 1;
+grBase = 0;
 grSL@@ = grSL@@ + anL@@ * anL@@;
 grSR@@ = grSR@@ + anR@@ * anR@@;
 grSX@@ = grSX@@ + anL@@ * anR@@;
 grELo@@ = grELo@@ + bdPLo@@;
 grEMid@@ = grEMid@@ + bdPMid@@;
 grEHi@@ = grEHi@@ + bdPHi@@;
-
-// window closed: means -> one grain, sums restart
 if (grTick > 0.5) {
-    grInv = 1 / grWin;
-    grPL = grSL@@ * grInv;
-    grPR = grSR@@ * grInv;
-    grX = grSX@@ * grInv;
+    grPos = stereoPos(grSL@@ * grInv, grSR@@ * grInv);
+    grCor = stereoCorr(grSL@@ * grInv, grSR@@ * grInv, grSX@@ * grInv);
     grBase = grIdx * 10 + grPath@@ * 5;
-    poke(grainBuf, stereoPos(grPL, grPR), grBase, 0);
-    poke(grainBuf, stereoCorr(grPL, grPR, grX), grBase + 1, 0);
+    poke(grainBuf, grPos, grBase, 0);
+    poke(grainBuf, grCor, grBase + 1, 0);
     poke(grainBuf, grELo@@ * grInv, grBase + 2, 0);
     poke(grainBuf, grEMid@@ * grInv, grBase + 3, 0);
     poke(grainBuf, grEHi@@ * grInv, grBase + 4, 0);
