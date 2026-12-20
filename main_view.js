@@ -3,7 +3,7 @@
 
  WHAT   The stereo scope, the whole device UI: the Band Mix particles of the OUTPUT analysis on the stage arc, the position
         point and the two width whiskers on a frame outside the rim, small overlays (band legend, MONO / L/R SWAP chips,
-        value readout while a handle is hovered or held). Mouse gestures change Position / Width.
+        Auto Gain button, value readout while a handle is hovered or held). Mouse gestures change Position / Width.
  WHY    The code is split by concern. THIS file keeps only what must be a v8ui global: the message handlers called from
         the patch, the Max mouse handlers, the state they set and the paint() order. Everything else lives in modules
         (loaded with require, see loadModule):
@@ -28,8 +28,11 @@
    bang                      advance one frame: read the buffers, redraw (driven by a qmetro, ~30 fps)
    theme                     request the theme colours (outlet 0 -> live.colors, replies come back as `<token> r g b a`)
    setPosition <v>           Position parameter value, -50..50       setWidth <v>   Width parameter value, -100..100 %
+   setAutoGain <0|1>         Auto Gain parameter value (stored in state, repaints)
+ The Auto Gain button on the scope (under the L/R SWAP chip) shows the gain applied now (meta frame 12); a press sends
+ `autogain <0|1>` (inverted state) out of outlet 1 and the parameter echoes the new value back through setAutoGain.
  v8ui handlers: onresize, onclick, ondrag, ondblclick, onidle, onidleout, onwheel.
- Outlets: 0 colour token names for live.colors · 1 `position <v>` / `width <v>` to the parameters.
+ Outlets: 0 colour token names for live.colors · 1 `position <v>` / `width <v>` / `autogain <0|1>` to the parameters.
 */
 
 "use strict";
@@ -100,7 +103,7 @@ if (modulesOk) {
     feed = mFeed.create({ reader: mReader, pool: pool, mono: mono });
     arcView = mArcDraw.create(mPrims, mPan.pan);
     handleView = mHandleDraw.create(mPrims, mPan.pan);
-    overlayView = mOverlay.create({ primaries: [mBand.PRIMARY_LOW, mBand.PRIMARY_MID, mBand.PRIMARY_HIGH], format: mReadout.format });
+    overlayView = mOverlay.create({ primaries: [mBand.PRIMARY_LOW, mBand.PRIMARY_MID, mBand.PRIMARY_HIGH], format: mReadout.format, agFormat: mReadout.autoGainText });
     particleView = mPartDraw.create(mBand.quantize);
 }
 
@@ -116,7 +119,7 @@ var colors = {
 };
 var bufMeta = null;         // Buffer object of the meta buffer, null = not bound
 var bufGrains = null;       // Buffer object of the grain ring, null = not bound
-var state = { p: 0, w: 1 }; // position and width in the parameter domain -1..1 (defaults = the parameter defaults)
+var state = { p: 0, w: 1, autoGain: 1 }; // position and width in the parameter domain -1..1, Auto Gain 0 / 1 (defaults = the parameter defaults)
 var lastFrame = 0;          // Date.now() of the previous frame
 var layoutBox = null;       // cached arc layout and the size it was made for
 
@@ -175,6 +178,13 @@ function setPosition(v) {
 function setWidth(v) {
     if (held() || isNaN(Number(v))) return;
     state.w = clamp1(Number(v) / 100);
+    mgraphics.redraw();
+}
+
+// setAutoGain(v): the Auto Gain parameter changed (0 / 1). Stored and repainted; sends nothing out.
+function setAutoGain(v) {
+    if (isNaN(Number(v))) return;
+    state.autoGain = Number(v) ? 1 : 0;
     mgraphics.redraw();
 }
 
@@ -241,7 +251,7 @@ function palette() {
 function paint() {
     if (!modulesOk) { paintBroken(); return; }
     var g = mgraphics, L = arcLayout(), pal = palette();
-    var scene = { p: state.p, w: state.w, mono: mono.isMono(), hot: gest.hot() };
+    var scene = { p: state.p, w: state.w, mono: mono.isMono(), hot: gest.hot(), autoGain: state.autoGain, gainDb: feed.gainDb(), agHover: gest.overButton() };
     arcView.drawBase(g, L, pal);
     arcView.drawSector(g, L, scene, pal);
     particleView.draw(g, L, pool);
