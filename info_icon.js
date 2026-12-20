@@ -1,7 +1,7 @@
 /*
- * info_icon.js - v8ui: the small "i" icon in the settings.
+ * info_icon.js - v8ui: the small "i" icon on the scope.
  *
- * What: draws the "i" icon (filled disc with the i cut out, a red dot in the top right corner while a
+ * What: draws the "i" icon (filled disc with the i cut out, at low alpha; a red dot in its top right corner while a
  *       newer release exists) and opens the stereoSplit page on click, or the releases page while a
  *       newer release exists.
  * Why:  the colours always come from the Live theme (live.colors), so they follow theme changes; the
@@ -29,10 +29,10 @@ var TOKENS = ["live_control_fg", "live_record"];
 var colors = { live_control_fg: [0.7, 0.7, 0.7, 1], live_record: [1, 0.333, 0.349, 1] };
 var updateFlag = 0;
 
-// Sets the source colour to a theme token.
-function useColor(token) {
+// Sets the source colour to a theme token (alpha factor a, default 1).
+function useColor(token, a) {
     var c = colors[token];
-    mgraphics.set_source_rgba(c[0], c[1], c[2], c[3]);
+    mgraphics.set_source_rgba(c[0], c[1], c[2], c[3] * (a === undefined ? 1 : a));
 }
 
 // Draws the icon (circle + i + optional update dot).
@@ -42,7 +42,7 @@ function paint() {
     // non-zero winding fill leaves them as holes and the device background shows through.
     var cx = w / 2, r = Math.min(w, h) / 2 - 0.5, ir = 0.8;
     var dotY = h * 0.30, y1 = h * 0.45, y2 = h * 0.80;
-    useColor("live_control_fg");
+    useColor("live_control_fg", 0.6);   // low-key: the icon sits on the scope
     mgraphics.arc(cx, h / 2, r, 0, 2 * Math.PI);
     mgraphics.close_path();
     mgraphics.move_to(cx + ir, dotY);
