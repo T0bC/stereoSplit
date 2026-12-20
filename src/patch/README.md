@@ -41,16 +41,22 @@ The `"_about"` key at the top of `sections.json` and `order.json` is a note for 
 | Section | Concern |
 |---|---|
 | `audio_io` | `plugin~ 1 2` (main L / R) -> gen~ inlets 1 / 2; `plugout~` plays gen~ outlets 1 / 2 (3 boxes) |
-| `dsp_gen` | the `gen~` box (2 in, 2 out); its code lives in `gen/main.genexpr` (the codebox only holds `// @include gen/main.genexpr`); pass-through + main peak L / R into `---meta` frames 0 / 1 (sample rate frame 4) |
-| `buffers` | `buffer~ ---meta` (16 x 1) and the load-time setup: `loadbang` -> one `t b b b b` fixes the order (1 `metaBuf ---meta` to gen~, 2 `buffers ---meta` to the view, 3 `theme` to the view, 4 start the redraw `qmetro`) |
+| `dsp_gen` | the `gen~` box (2 in, 2 out); its code lives in `gen/main.genexpr` (the codebox only holds `// @include gen/main.genexpr`); split pan (`gen/lib/split_pan.genexpr`), output peak L / R, slow stats and one grain per 256 samples of the input and the output pair (`stereo_stats`, `bands`, `grains`) into `---meta` / `---grains` (layouts: PLAN §3.2) |
+| `buffers` | `buffer~ ---meta` (16 x 1), `buffer~ ---grains` (5120 x 1) and the load-time setup: `loadbang` -> one `t b b b b b` fixes the order (1 `grainBuf ---grains` and 2 `metaBuf ---meta` to gen~, 3 `buffers ---meta` to the view, 4 `theme` to the view, 5 start the redraw `qmetro`) |
 | `main_view` | `v8ui main_view.js` (presentation 300 x 150), its `qmetro 33` redraw timer, `live.colors` (theme tokens; its bang outlet re-sends `theme`) |
 | `live_ready` | `live.thisdevice` (Live API ready) -> `t b b b` fans the ready bang out, right to left (info icon, update dot, update check) |
 | `about` | `v8ui info_icon.js` (varname `infoIcon`) + `v8ui update_dot.js` + 2 `live.colors`, `route open` -> `; max launchbrowser $1`, `js update_check.js` with its `check` message and `qmetro 2000` -> `poll` |
+| `controls` | Position and Width `live.numbox` (Live parameters, presentation placeholders) -> message boxes `panPos $1` / `panWidth $1` -> gen~ inlet 1; two presentation label comments |
 
 ## Parameters
 
-The device has no Live parameters yet (`parameters.json` holds no entries and no parameter bank). Phase 3 adds
-Position, Width and Auto Gain; every box with a longname must then be in `parameters.json` (and in a bank).
+| Longname | Box | Range / unit style | Default | gen~ Param |
+|---|---|---|---|---|
+| Position | `live.numbox` `Position` | -50..50, unit style Pan (displays 50L..C..50R) | 0 (C) | `panPos` (/ 50 -> -1..1) |
+| Width | `live.numbox` `Width` | -100..100, unit style % (negative = L / R swap) | 100 | `panWidth` (/ 100 -> -1..1) |
+
+Both are float, Bipolar modulation. Push bank 1 ("Position") holds Position, Width. Every box with a longname must be in
+`parameters.json` (and in a bank).
 
 ## Adding to the template
 
