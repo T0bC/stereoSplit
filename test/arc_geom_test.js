@@ -116,6 +116,12 @@ var Lb = geom.layout(392, 161);
 check(Lb.agButton.y === 20 && Lb.agButton.h === 13 && Lb.agButton.w === 60 && Lb.agButton.x + Lb.agButton.w === 392 - 24, "agButton rect: " + JSON.stringify(Lb.agButton));
 check(Lb.chipRight === 392 - 24, "chipRight: " + Lb.chipRight);
 
+// --- chip rects and the info icon rect: the one place the drawing and the hit test read
+check(JSON.stringify(Lb.swapChip) === JSON.stringify({ x: 368 - 52, y: 4, w: 52, h: 13 }), "swapChip rect: " + JSON.stringify(Lb.swapChip));
+check(JSON.stringify(Lb.monoChip) === JSON.stringify({ x: 368 - 52 - 3 - 36, y: 4, w: 36, h: 13 }), "monoChip rect: " + JSON.stringify(Lb.monoChip));
+check(JSON.stringify(Lb.infoIcon) === JSON.stringify({ x: 376, y: 4, w: 12, h: 12 }), "infoIcon rect (scope-local): " + JSON.stringify(Lb.infoIcon));
+check(Lb.swapChip.x + Lb.swapChip.w < Lb.infoIcon.x, "the icon does not touch the L/R SWAP chip");
+
 if (fails.length) {
     print("ARC GEOM TEST FAILED (" + fails.length + " of " + nChecks + " checks):");
     fails.forEach(function (f) { print("  " + f); });
