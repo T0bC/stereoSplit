@@ -1,10 +1,7 @@
 {
   "boxes": [
-    {"box": {"hidden": 0, "id": "obj-40", "maxclass": "comment", "numinlets": 1, "numoutlets": 0, "patching_rect": [1800, 8, 520, 60], "text": "ABOUT: the i icon (info_icon.js) opens the stereoSplit page; its click leaves the v8ui as open <url> -> route -> the message box that opens the URL in the browser. update_check.js asks GitHub once per Live session (the first ready device; the others reuse the shared result, polled by the 2 s qmetro) and answers update 0|1 to the icon and to update_dot.js. live.colors give both their theme colours; a bang (device ready) requests them"}},
-    {"box": {"filename": "info_icon.js", "id": "obj-50", "maxclass": "v8ui", "numinlets": 1, "numoutlets": 1, "outlettype": [""], "border": 0, "parameter_enable": 0, "patching_rect": [1800.0, 80.0, 12.0, 12.0], "presentation": 1, "presentation_rect": [380.0, 8.0, 12.0, 12.0], "textfile": {"filename": "info_icon.js", "flags": 0, "embed": 0, "autowatch": 1}, "varname": "infoIcon", "annotation": "Opens the stereoSplit page in your browser. When a newer release is available the icon shows a dot and a click opens the releases page instead.", "hint": "Opens the stereoSplit page in your browser. When a newer release is available the icon shows a dot and a click opens the releases page instead.", "annotation_name": "About stereoSplit"}},
-    {"box": {"filename": "update_dot.js", "id": "obj-51", "maxclass": "v8ui", "numinlets": 1, "numoutlets": 1, "outlettype": [""], "border": 0, "parameter_enable": 0, "patching_rect": [2050.0, 80.0, 6.0, 6.0], "presentation": 1, "presentation_rect": [388.0, 5.0, 6.0, 6.0], "textfile": {"filename": "update_dot.js", "flags": 0, "embed": 0, "autowatch": 1}, "varname": "updateDot", "ignoreclick": 1}},
-    {"box": {"id": "obj-52", "maxclass": "newobj", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "bang"], "patching_rect": [1900.0, 110.0, 110.0, 22.0], "text": "live.colors"}},
-    {"box": {"id": "obj-53", "maxclass": "newobj", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "bang"], "patching_rect": [2050.0, 110.0, 110.0, 22.0], "text": "live.colors"}},
+    {"box": {"hidden": 0, "id": "obj-40", "maxclass": "comment", "numinlets": 1, "numoutlets": 0, "patching_rect": [1800, 8, 520, 60], "text": "ABOUT: the scope (main_view.js) draws the i icon and its update dot; a click leaves the scope as about 1 (route in controls) into info_icon.js (hidden v8ui, no UI), which sends open <url> -> route -> the message box that opens the URL in the browser (the page, or the releases while a newer one exists). update_check.js asks GitHub once per Live session (the first ready device; the others reuse the shared result, polled by the 2 s qmetro) and answers update 0|1 to the scope and to info_icon.js"}},
+    {"box": {"filename": "info_icon.js", "id": "obj-50", "maxclass": "v8ui", "numinlets": 1, "numoutlets": 1, "outlettype": [""], "border": 0, "parameter_enable": 0, "patching_rect": [1800.0, 80.0, 12.0, 12.0], "textfile": {"filename": "info_icon.js", "flags": 0, "embed": 0, "autowatch": 1}, "varname": "infoIcon"}},
     {"box": {"id": "obj-54", "maxclass": "newobj", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": [1800.0, 110.0, 60.0, 22.0], "text": "route open"}},
     {"box": {"id": "obj-55", "maxclass": "message", "numinlets": 2, "numoutlets": 1, "outlettype": [""], "patching_rect": [1800.0, 145.0, 150.0, 22.0], "text": "; max launchbrowser $1"}},
     {"box": {"id": "obj-56", "maxclass": "newobj", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "patching_rect": [1800.0, 230.0, 130.0, 22.0], "text": "js update_check.js"}},
@@ -18,14 +15,8 @@
     {"patchline": {"source": ["obj-58", 0], "destination": ["obj-59", 0]}},
     {"patchline": {"source": ["obj-59", 0], "destination": ["obj-56", 0]}},
     {"patchline": {"source": ["obj-56", 0], "destination": ["obj-50", 0]}},
-    {"patchline": {"source": ["obj-56", 0], "destination": ["obj-51", 0]}},
     {"patchline": {"source": ["obj-50", 0], "destination": ["obj-54", 0]}},
     {"patchline": {"source": ["obj-54", 0], "destination": ["obj-55", 0]}},
-    {"patchline": {"source": ["obj-54", 1], "destination": ["obj-52", 0]}},
-    {"patchline": {"source": ["obj-52", 0], "destination": ["obj-50", 0]}},
-    {"patchline": {"source": ["obj-52", 1], "destination": ["obj-50", 0]}},
-    {"patchline": {"source": ["obj-51", 0], "destination": ["obj-53", 0]}},
-    {"patchline": {"source": ["obj-53", 0], "destination": ["obj-51", 0]}},
-    {"patchline": {"source": ["obj-53", 1], "destination": ["obj-51", 0]}}
+    {"patchline": {"source": ["obj-56", 0], "destination": ["obj-22", 0]}}
   ]
 }
