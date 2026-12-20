@@ -1,7 +1,7 @@
 """
 gen_model.py  --  sample-by-sample Python model of the stereoSplit gen~ (split pan + analysis)
 
-What: re-implements 1:1 (names kept) gen/main.genexpr and gen/lib/{split_pan,stereo_funcs,stereo_stats,bands,grains}.genexpr:
+What: re-implements 1:1 (names kept) gen/main.genexpr and gen/lib/{split_pan,autogain,stereo_funcs,stereo_stats,bands,grains}.genexpr:
       Gen(sr).process(in1, in2) -> (out1, out2) per sample, with the meta frames (Gen.meta) and the grain ring (Gen.grain)
       filled exactly like the buffers of the device.
 Why:  nothing of the gen~ code can be run in Max during development; this is the closest executable specification.
@@ -35,6 +35,16 @@ def stereo_corr(pl, pr, x):
     return r
 
 
+def auto_gain_db(pl, pr, x, g_ll, g_lr, g_rl, g_rr):
+    """autoGainDb: dB gain that restores the input power after the pan matrix, clamped to +-6 (0 for silence)."""
+    pin = pl + pr
+    pout = (g_ll * g_ll + g_lr * g_lr) * pl + (g_rl * g_rl + g_rr * g_rr) * pr + 2 * (g_ll * g_rl + g_lr * g_rr) * x
+    r = 0.0
+    if pin >= 1e-10 and pout >= 1e-10:
+        r = min(6.0, max(-6.0, 4.342944819032518 * math.log(pin / pout)))
+    return r
+
+
 # ---------------------------------------------------------------- one analysed pair (stats + bands + grains)
 class Pair:
     """State of stereo_stats + bands + grains for one stereo pair (path 0 = input, 1 = output)."""
@@ -55,11 +65,13 @@ class Gen:
         self.sr = float(sr)
         self.panPos = 0.0
         self.panWidth = 100.0
+        self.autoGain = 1.0
         self.meterDecayMs = 300.0
         self.meta = [0.0] * 16
         self.grain = [0.0] * (GR_SLOTS * 10)
         self.smP, self.smW = 0.0, 1.0
         self.smCoef, self.smSrLast = 0.001, -1.0
+        self.agDb, self.agCoef, self.agSrLast = 0.0, 0.001, -1.0
         self.pkL = self.pkR = 0.0
         self.mDecay, self.mSrLast, self.mDecLast = 0.999, -1.0, -1.0
         self.grCnt, self.grIdx = 0, 0
@@ -124,6 +136,21 @@ class Gen:
             self.grain[base:base + 5] = [stereo_pos(pl, prr), stereo_corr(pl, prr, x), g[3] * inv, g[4] * inv, g[5] * inv]
             pr.grS = [0.0] * 6
 
+    def auto_gain(self, out_l, out_r, g_ll, g_lr, g_rl, g_rr):
+        """autogain.genexpr: slew the dB gain towards the target (input stats of the previous sample) and scale the outputs."""
+        if self.sr != self.agSrLast:
+            self.agCoef = 1 - math.exp(-1 / (0.05 * self.sr))
+            self.agSrLast = self.sr
+        p0 = self.pairs[0]
+        target = 0.0
+        if self.autoGain > 0.5:
+            target = auto_gain_db(p0.stPL, p0.stPR, p0.stX, g_ll, g_lr, g_rl, g_rr)
+        self.agDb += self.agCoef * (target - self.agDb)
+        if target == 0 and abs(self.agDb) < 1e-6:
+            self.agDb = 0.0
+        lin = math.exp(self.agDb * 0.11512925464970229)
+        return out_l * lin, out_r * lin
+
     def process(self, in1, in2):
         """main.genexpr + split_pan.genexpr for one sample."""
         sr = self.sr
@@ -144,8 +171,10 @@ class Gen:
         vl = min(1.0, max(-1.0, self.smP - self.smW))
         vr = min(1.0, max(-1.0, self.smP + self.smW))
         thl, thr = (vl + 1) * 0.7853981633974483, (vr + 1) * 0.7853981633974483
-        out_l = math.cos(thl) * in1 + math.cos(thr) * in2
-        out_r = math.sin(thl) * in1 + math.sin(thr) * in2
+        g_ll, g_lr, g_rl, g_rr = math.cos(thl), math.sin(thl), math.cos(thr), math.sin(thr)
+        out_l = g_ll * in1 + g_rl * in2
+        out_r = g_lr * in1 + g_rr * in2
+        out_l, out_r = self.auto_gain(out_l, out_r, g_ll, g_lr, g_rl, g_rr)
         self.pkL = max(abs(out_l), self.pkL * self.mDecay)
         self.pkR = max(abs(out_r), self.pkR * self.mDecay)
         self.grCnt += 1
@@ -161,8 +190,8 @@ class Gen:
                 nxt = 0
             self.grIdx = nxt
             p0, p1 = self.pairs
-            self.meta[:12] = [self.pkL, self.pkR, nxt, GR_SLOTS, sr, p0.stPL, p0.stPR, p0.stCorr,
-                              p1.stPL, p1.stPR, p1.stCorr, GR_WIN]
+            self.meta[:13] = [self.pkL, self.pkR, nxt, GR_SLOTS, sr, p0.stPL, p0.stPR, p0.stCorr,
+                              p1.stPL, p1.stPR, p1.stCorr, GR_WIN, self.agDb]
             self.ticks += 1
         return out_l, out_r
 
