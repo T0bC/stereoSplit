@@ -1,0 +1,61 @@
+/*
+ feed.js  --  reads the analysis buffers each frame: ages the particles, spawns the new grains, tracks mono
+
+ WHAT   create({ reader, pool, mono }) -> { update(bufMeta, bufGrains, path, dtMs) }
+          reader = grain_reader, pool = particles pool, mono = mono_detect instance (modules do not require each other).
+        Per frame: peek the meta buffer (frame 2 write index, 3 ring size, 5 / 6 input power L / R, 7 input correlation),
+        age the pool by dtMs, step the mono detector (skipped while the input is silent, so a pause keeps the state),
+        and spawn the grains written since the previous frame from the selected path (0 input, 1 output).
+ GRAINS carry no sequence number: the number of new grains = write index now - write index at the last frame (modulo
+        ring size, grain_reader.newCount). The first frame only remembers the index (the 3 s of history are not replayed).
+ ALSO   seededRng(seed) -> () => [0, 1): small deterministic generator for the particle jitter (repeatable test pictures).
+ API    module.exports = { create, seededRng }. Buffer objects only need peek(channel, start, count); null = not bound yet.
+*/
+
+"use strict";
+
+var META_FRAMES = 16;
+var SILENCE_POWER = 1e-10;   // input power L + R at or below this = silent
+
+// toArray(x): peek() result (number or array-like) as a plain array.
+function toArray(x) {
+    return typeof x === "number" ? [x] : Array.prototype.slice.call(x);
+}
+
+// seededRng(seed): linear congruential generator, returns a function giving numbers in [0, 1).
+function seededRng(seed) {
+    var s = seed >>> 0;
+    return function () {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+    };
+}
+
+// create(deps): a feed bound to its reader, pool and mono detector.
+function create(deps) {
+    var lastIdx = -1;   // write index at the previous frame, -1 = no frame yet
+
+    // spawnNew(bufGrains, idx, ring, path): spawn the grains written since the last frame.
+    function spawnNew(bufGrains, idx, ring, path) {
+        var n = lastIdx < 0 ? 0 : deps.reader.newCount(lastIdx, idx, ring);
+        lastIdx = idx;
+        if (n <= 0) return;
+        var data = toArray(bufGrains.peek(1, 0, deps.reader.layout.frames));
+        deps.pool.ingest(deps.reader.decode(data, idx, path, n), 0);
+    }
+
+    // update(bufMeta, bufGrains, path, dtMs): one frame, see the header.
+    function update(bufMeta, bufGrains, path, dtMs) {
+        if (!bufMeta) return;
+        var meta = toArray(bufMeta.peek(1, 0, META_FRAMES));
+        deps.pool.step(dtMs);
+        if (meta[5] + meta[6] > SILENCE_POWER) deps.mono.step(meta[7], dtMs);
+        if (bufGrains) spawnNew(bufGrains, Math.round(meta[2]), meta[3] > 0 ? meta[3] : deps.reader.layout.slots, path);
+    }
+
+    return { update: update };
+}
+
+if (typeof module !== "undefined") {
+    module.exports = { create: create, seededRng: seededRng };
+}
