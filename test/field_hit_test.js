@@ -17,15 +17,15 @@ function loadModule(path) {
 
 var geom = loadModule(ROOT + "js/field/arc_geom.js");
 var ht = loadModule(ROOT + "js/field/hit_test.js");
-var L = geom.layout(360, 169);
+var L = geom.layout(392, 161);
 check(typeof ht.hit === "function", "hit() exported");
 
-// st(p, w, mono): a state object; rim(pos): pixel of a position on the rim; hit(state, pixel, dx, dy): result at pixel + offset
+// st(p, w, mono): a state object; rim(pos): pixel of a position on the handle arc; hit(state, pixel, dx, dy): result at pixel + offset
 function st(p, w, mono) { return { p: p, w: w, monoHidden: !!mono }; }
-function rim(pos) { return L.fieldPoint(pos, 1); }
+function rim(pos) { return L.handlePoint(pos); }
 function hitAt(s, pt, dx, dy) { return ht.hit(L, s, pt.x + (dx || 0), pt.y + (dy || 0)); }
 // posApart(px): position difference whose rim points near the top lie about px pixels apart
-function posApart(px) { return px / (L.rm * L.span); }
+function posApart(px) { return px / (L.rh * L.span); }
 
 // --- exported radii (the grab sizes)
 check(ht.WHISKER_R === 10 && ht.POINT_R === 8 && ht.POINT_CORE === 4 && ht.OVERLAP === 6, "grab radii 10 / 8 / 4 / 6");
@@ -35,7 +35,7 @@ var s = st(0.2, 0.5);
 check(hitAt(s, rim(0.2)) === "point", "exactly on the point");
 check(hitAt(s, rim(0.2), 0, 7) === "point", "7 px off the point is still the point");
 check(hitAt(s, rim(0.2), 0, 8.5) === "field", "8.5 px off the point is the field");
-check(hitAt(s, rim(0.2), 0, -7) === "point", "point grab also reaches outside the rim");
+check(hitAt(s, rim(0.2), 0, -7) === "point", "point grab reaches both sides of the handle arc");
 
 // --- whiskers at vL = p - w, vR = p + w on the rim
 check(hitAt(s, rim(-0.3)) === "whiskerL", "whisker L at p - w");
@@ -45,10 +45,10 @@ check(hitAt(s, rim(-0.3), 11, 0) === "field", "11 px off a whisker is the field"
 check(hitAt(s, rim(0.7), 0, 9) === "whiskerR", "whisker grab is a disc, vertical too");
 
 // --- field / none
-check(hitAt(s, { x: 180, y: 100 }) === "field", "inside the canvas but on nothing");
+check(hitAt(s, { x: 196, y: 100 }) === "field", "inside the canvas but on nothing");
 check(ht.hit(L, s, 5, 100) === "field", "canvas corner region is the field");
-check(ht.hit(L, s, -1, 50) === "none" && ht.hit(L, s, 361, 50) === "none", "left / right of the canvas is none");
-check(ht.hit(L, s, 100, -1) === "none" && ht.hit(L, s, 100, 170) === "none", "above / below the canvas is none");
+check(ht.hit(L, s, -1, 50) === "none" && ht.hit(L, s, L.w + 1, 50) === "none", "left / right of the canvas is none");
+check(ht.hit(L, s, 100, -1) === "none" && ht.hit(L, s, 100, L.h + 1) === "none", "above / below the canvas is none");
 
 // --- swap: whiskers crossed (w < 0), L sits right of R
 var sw = st(0, -0.5);
@@ -96,6 +96,21 @@ check(hitAt(z, zp, 6, 0) === "whiskerR", "w = 0: right of the point grabs whiske
 var zs = st(0.1, -posApart(2)), zsp = rim(0.1);
 check(hitAt(zs, zsp, -6, 0) === "whiskerR", "tiny swap: left of the point is whisker R");
 check(hitAt(zs, zsp, 6, 0) === "whiskerL", "tiny swap: right of the point is whisker L");
+
+// --- L / R tag boxes grab their whisker like the whisker line
+var tg = L.tags(-0.3, 0.7);
+check(hitAt(s, tg.L) === "whiskerL", "centre of the L tag grabs whisker L");
+check(hitAt(s, tg.R) === "whiskerR", "centre of the R tag grabs whisker R");
+check(hitAt(s, tg.L, 6.5, -6.5) === "whiskerL", "the corner of the L tag box still grabs it");
+check(hitAt(s, tg.L, 0, -8) === "field", "8 px above the tag centre is the field");
+check(hitAt(s, tg.R, 8, 0) === "field", "8 px beside the tag centre is the field");
+check(hitAt(st(0.2, 0.5, true), tg.L) === "field", "mono: the tags are gone, so no grab");
+var tx = L.tags(0.3, -0.3);
+check(hitAt(st(0, -0.3), tx.L) === "whiskerL" && hitAt(st(0, -0.3), tx.R) === "whiskerR", "swap: tag L (right side) grabs whisker L");
+var tn = L.tags(0.1, 0.1);
+check(hitAt(st(0.1, 0), tn.L) === "whiskerL" && hitAt(st(0.1, 0), tn.R) === "whiskerR", "w = 0: the two tags step apart and each grabs its own whisker");
+var tcl = L.tags(-1, 0.3);
+check(hitAt(st(-0.35, 0.65), tcl.L) === "whiskerL", "clamped whisker: its tag still grabs it");
 
 if (fails.length) {
     print("FIELD HIT TEST FAILED (" + fails.length + " of " + nChecks + " checks):");
