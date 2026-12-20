@@ -43,6 +43,13 @@ check(mb.down(BT.x + 5, BT.y + 5, NOALT, L, st(0.3, 0.5)) === null && mb.held() 
 check(mb.drag(BT.x - 40, BT.y + 60, NOALT) === null && mb.wheel(1) === null, "drag / wheel after a button press change nothing");
 check(mb.dblclick(BT.x + 5, BT.y + 5, L, st(0.3, 0.5)) === null, "double click on the button resets nothing");
 
+// --- chips and the info icon are no handles either
+["monoChip", "swapChip", "infoIcon"].forEach(function (k) {
+    var R = L[k], mc = mouse.create(ht.hit);
+    check(mc.down(R.x + 3, R.y + 3, NOALT, L, st(0.3, 0.5)) === null && mc.held() === null, k + ": press grabs nothing and moves nothing");
+    check(mc.dblclick(R.x + 3, R.y + 3, L, st(0.3, 0.5)) === null, k + ": double click resets nothing");
+});
+
 // --- idle machine does nothing
 check(m.held() === null, "nothing held at the start");
 check(m.drag(100, 50, NOALT) === null, "drag without down: no change");
