@@ -36,6 +36,13 @@ check(mouse.WHEEL_STEP > 0 && mouse.WHEEL_STEP <= 0.2, "WHEEL_STEP sensible: " +
 var m = mouse.create(ht.hit);
 ["down", "drag", "up", "wheel", "dblclick", "held"].forEach(function (n) { check(typeof m[n] === "function", n + " method"); });
 
+// --- the Auto Gain button is no handle: press grabs nothing, double click resets nothing
+var BT = L.agButton;
+var mb = mouse.create(ht.hit);
+check(mb.down(BT.x + 5, BT.y + 5, NOALT, L, st(0.3, 0.5)) === null && mb.held() === null, "press on the button: nothing grabbed, no value");
+check(mb.drag(BT.x - 40, BT.y + 60, NOALT) === null && mb.wheel(1) === null, "drag / wheel after a button press change nothing");
+check(mb.dblclick(BT.x + 5, BT.y + 5, L, st(0.3, 0.5)) === null, "double click on the button resets nothing");
+
 // --- idle machine does nothing
 check(m.held() === null, "nothing held at the start");
 check(m.drag(100, 50, NOALT) === null, "drag without down: no change");
