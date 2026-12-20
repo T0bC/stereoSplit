@@ -1,0 +1,63 @@
+// bands.genexpr  --  gen~ part: 3-band split (300 / 3000 Hz) of a stereo pair, band powers per sample
+//
+// WHAT   Splits the left and the right channel separately into low / mid / high and outputs the band power averaged
+//        over both channels: bdPLo@@, bdPMid@@, bdPHi@@ = (band(L)^2 + band(R)^2) / 2.
+//        Both channels are filtered (not the mid signal) so that out-of-phase material still has colour.
+//        Split: Linkwitz-Riley 4th order (two cascaded Butterworth biquads, Q = 1 / sqrt 2, 24 dB per octave), as a tree:
+//          low  = LP300(LP300(x))        rest = HP300(HP300(x))
+//          mid  = LP3k(LP3k(rest))       high = HP3k(HP3k(rest))
+//        Steep slopes keep the bands apart (a 100 Hz / 1 kHz / 8 kHz sine lands in one band, >= 30 dB above the others);
+//        the bands do not sum flat (only their energy matters for the colour).
+//        Section j of the loop: 0 = LP300, 1 = HP300, 2 = LP3k, 3 = HP3k; two biquads per section (transposed
+//        direct form II). States live in a Data (bdZ@@, 2 channels x 4 sections x 2 biquads x 2 = 32), the four
+//        coefficient sets (b0, b1, a1, a2; b2 = b0) in the shared Data bdC (16), recomputed when the sample rate changes.
+// WHY    The colour of a particle comes from the band mix of the window it was measured in (gen/lib/grains.genexpr).
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/bands.genexpr [as out]
+//        stands in gen/main.genexpr (one include per signal pair; the main instance is the input pair).
+//        Inputs (set before the include): anL@@, anR@@. Outputs: bdPLo@@, bdPMid@@, bdPHi@@ (plain variables).
+//        Declarations in gen/main.genexpr: shared: Data bdC (16) and History bdSrLast (-1); per instance: Data bdZ@@ (32) and bdV@@ (4).
+
+// coefficients (RBJ cookbook, Q = 1 / sqrt 2): only when the sample rate changed (main instance computes them)
+// @if main
+if (samplerate != bdSrLast) {
+    for (bdJ = 0; bdJ < 4; bdJ += 1) {
+        bdW0 = 6.283185307179586 * ((bdJ < 2) ? 300 : 3000) / samplerate;
+        bdCs = cos(bdW0);
+        bdAl = sin(bdW0) * 0.7071067811865476;
+        bdA0 = 1 + bdAl;
+        bdLp = (bdJ - 2 * floor(bdJ * 0.5) < 0.5) ? 1 : 0;
+        bdB0 = (bdLp > 0.5) ? (1 - bdCs) * 0.5 / bdA0 : (1 + bdCs) * 0.5 / bdA0;
+        bdB1 = (bdLp > 0.5) ? (1 - bdCs) / bdA0 : -(1 + bdCs) / bdA0;
+        poke(bdC, bdB0, bdJ * 4);
+        poke(bdC, bdB1, bdJ * 4 + 1);
+        poke(bdC, -2 * bdCs / bdA0, bdJ * 4 + 2);
+        poke(bdC, (1 - bdAl) / bdA0, bdJ * 4 + 3);
+    }
+    bdSrLast = samplerate;
+}
+// @endif
+
+// filter both channels; accumulate the band powers
+bdPLo@@ = 0;
+bdPMid@@ = 0;
+bdPHi@@ = 0;
+for (bdS = 0; bdS < 2; bdS += 1) {
+    bdX = (bdS < 0.5) ? anL@@ : anR@@;
+    for (bdJ = 0; bdJ < 4; bdJ += 1) {
+        // sections 0 / 1 take the input, sections 2 / 3 the output of section 1 (the HP300 "rest" signal)
+        bdY = (bdJ < 2) ? bdX : peek(bdV@@, 1);
+        for (bdQ = 0; bdQ < 2; bdQ += 1) {
+            bdK = ((bdS * 4 + bdJ) * 2 + bdQ) * 2;
+            bdB0 = peek(bdC, bdJ * 4);
+            bdO = bdB0 * bdY + peek(bdZ@@, bdK);
+            poke(bdZ@@, peek(bdC, bdJ * 4 + 1) * bdY - peek(bdC, bdJ * 4 + 2) * bdO + peek(bdZ@@, bdK + 1), bdK);
+            poke(bdZ@@, bdB0 * bdY - peek(bdC, bdJ * 4 + 3) * bdO, bdK + 1);
+            bdY = bdO;
+        }
+        poke(bdV@@, bdY, bdJ);
+    }
+    bdPLo@@ = bdPLo@@ + 0.5 * peek(bdV@@, 0) * peek(bdV@@, 0);
+    bdPMid@@ = bdPMid@@ + 0.5 * peek(bdV@@, 2) * peek(bdV@@, 2);
+    bdPHi@@ = bdPHi@@ + 0.5 * peek(bdV@@, 3) * peek(bdV@@, 3);
+}
