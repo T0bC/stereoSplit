@@ -1,0 +1,32 @@
+// stereo_stats.genexpr  --  gen~ part: slow stereo statistics of one stereo pair (power L / R, cross term, correlation)
+//
+// WHAT   One-pole averages (time constant 300 ms) of L^2, R^2 and L R: stPL, stPR, stX. On every grain tick the
+//        correlation stCorr = stereoCorr(stPL, stPR, stX) is refreshed (1 for silence, see gen/lib/stereo_funcs.genexpr).
+//        These are the numbers the mono detection and (later) the auto gain read from the meta buffer.
+// WHY    Separate from the grains: the grains answer "what is happening now" (5 ms windows), the stats answer
+//        "what is the material like" (calm, stable values).
+// HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
+//          // @include gen/lib/stereo_stats.genexpr [as out]
+//        stands in gen/main.genexpr (one include per signal pair; the main instance is the input pair).
+//        Inputs (set before the include): anL@@, anR@@ = the stereo pair; grTick = 1 on the sample that closes a
+//        grain window. Outputs: stPL@@, stPR@@, stX@@, stCorr@@ (Histories).
+//        Declarations in gen/main.genexpr: shared Histories stCoef (0.001) and stSrLast (-1); per instance the
+//        Histories stPL@@ (0), stPR@@ (0), stX@@ (0), stCorr@@ (1).
+
+// averaging coefficient 1 - exp(-1 / (0.3 s * samplerate)), only when the sample rate changed (main instance computes it)
+// @if main
+if (samplerate != stSrLast) {
+    stCoef = 1 - exp(-1 / (0.3 * samplerate));
+    stSrLast = samplerate;
+}
+// @endif
+
+// one-pole averages of the powers and the cross term
+stPL@@ = stPL@@ + stCoef * (anL@@ * anL@@ - stPL@@);
+stPR@@ = stPR@@ + stCoef * (anR@@ * anR@@ - stPR@@);
+stX@@ = stX@@ + stCoef * (anL@@ * anR@@ - stX@@);
+
+// correlation only when a value is published
+if (grTick > 0.5) {
+    stCorr@@ = stereoCorr(stPL@@, stPR@@, stX@@);
+}
