@@ -140,8 +140,8 @@ run("grains", function () {
     begin(); bind();
     ticking(function () {
         FX.put(3, 512); FX.put(2, 0); bang();
-        for (var s = 0; s < 6; s++) {
-            FX.grain(s, 1, -0.6 + s * 0.2, 0.5 - s * 0.2, 0.1, 0.02 * s, 0.001);
+        for (var s = 0; s < 12; s++) {
+            FX.grain(s, 1, -0.6 + s * 0.1, 0.5 - s * 0.1, 0.1, 0.02 * s, 0.001);
             FX.grain(s, 0, 0.1 * s, 0.9, 0.001, 0.02, 0.1);
         }
         FX.put(2, 6); bang(); frame();
@@ -168,11 +168,11 @@ run("mouse", function () {
     var q = pt(0, 1);
     onclick(q.x, q.y, 1, 0, 0, 0, 0);
     q = pt(0.5, 1); ondrag(q.x, q.y, 1, 0, 0, 0, 0); frame();
-    onwheel(q.x, q.y, 0, 2); frame();
+    onwheel(q.x, q.y, 0, -2); frame();
     ondrag(q.x, q.y, 0, 0, 0, 0, 0);
     onidle(q.x, q.y); frame(); onidleout();
     q = pt(1, 1); onclick(q.x, q.y, 1, 0, 0, 0, 0);
-    q = pt(0.2, 1); ondrag(q.x, q.y, 1, 0, 0, 1, 0); frame();       // Alt: one whisker
+    q = pt(0.2, 1); ondrag(q.x, q.y, 1, 0, 0, 0, 1); frame();       // Alt: one whisker
     ondrag(q.x, q.y, 0, 0, 0, 0, 0);
     q = pt(0.3, 0); ondblclick(q.x, q.y, 1, 0, 0, 0, 0); frame();
 });
