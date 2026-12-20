@@ -1,10 +1,11 @@
 /*
  feed.js  --  reads the analysis buffers each frame: ages the particles, spawns the new grains, tracks mono
 
- WHAT   create({ reader, pool, mono }) -> { update(bufMeta, bufGrains, path, dtMs) }
+ WHAT   create({ reader, pool, mono }) -> { update(bufMeta, bufGrains, path, dtMs), gainDb() }
           reader = grain_reader, pool = particles pool, mono = mono_detect instance (modules do not require each other).
         Per frame: peek the meta buffer (frame 2 write index, 3 ring size, 5 / 6 input power L / R, 7 input correlation),
-        age the pool by dtMs, step the mono detector (skipped while the input is silent, so a pause keeps the state),
+        read frame 12 (applied auto-gain in dB; gainDb() returns the last value, 0 before the first frame or when it is not
+        a number), age the pool by dtMs, step the mono detector (skipped while the input is silent, so a pause keeps the state),
         and spawn the grains written since the previous frame from the selected path (0 input, 1 output).
  GRAINS carry no sequence number: the number of new grains = write index now - write index at the last frame (modulo
         ring size, grain_reader.newCount). The first frame only remembers the index (the 3 s of history are not replayed).
@@ -15,6 +16,7 @@
 "use strict";
 
 var META_FRAMES = 16;
+var GAIN_FRAME = 12;         // meta frame with the applied auto-gain in dB
 var SILENCE_POWER = 1e-10;   // input power L + R at or below this = silent
 
 // toArray(x): peek() result (number or array-like) as a plain array.
@@ -34,6 +36,7 @@ function seededRng(seed) {
 // create(deps): a feed bound to its reader, pool and mono detector.
 function create(deps) {
     var lastIdx = -1;   // write index at the previous frame, -1 = no frame yet
+    var gain = 0;       // applied auto-gain dB of the last frame
 
     // spawnNew(bufGrains, idx, ring, path): spawn the grains written since the last frame.
     function spawnNew(bufGrains, idx, ring, path) {
@@ -48,12 +51,18 @@ function create(deps) {
     function update(bufMeta, bufGrains, path, dtMs) {
         if (!bufMeta) return;
         var meta = toArray(bufMeta.peek(1, 0, META_FRAMES));
+        gain = isFinite(meta[GAIN_FRAME]) ? meta[GAIN_FRAME] : 0;
         deps.pool.step(dtMs);
         if (meta[5] + meta[6] > SILENCE_POWER) deps.mono.step(meta[7], dtMs);
         if (bufGrains) spawnNew(bufGrains, Math.round(meta[2]), meta[3] > 0 ? meta[3] : deps.reader.layout.slots, path);
     }
 
-    return { update: update };
+    // gainDb(): the applied auto-gain (dB) of the last frame.
+    function gainDb() {
+        return gain;
+    }
+
+    return { update: update, gainDb: gainDb };
 }
 
 if (typeof module !== "undefined") {
