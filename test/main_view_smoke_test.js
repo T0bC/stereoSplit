@@ -11,8 +11,10 @@ load(ROOT + "test/mocks.js");
 load(ROOT + "test/fixtures.js");
 TEST.root = ROOT;
 
-var N_MODULES = 16;   // prims, pan_model, mono_detect, grain_reader, band_mix, arc_geom, hit_test, particles, feed, arc_draw, particle_draw, handle_draw, overlay_draw, readout, mouse, gestures
+var N_MODULES = 21;   // prims, pan_model, mono_detect, grain_reader, band_mix, arc_geom, hit_test, particles, feed, arc_draw, particle_draw, handle_draw, overlay_draw, readout, mouse, gestures, help_text, tooltip_model, tooltip_draw, info_view, hover_help
 var fails = [], nChecks = 0;
+var notes = [];   // attribute messages sent to this v8ui's own box (Info View): the loader finds it as this.box
+var box = { message: function () { notes.push(Array.prototype.join.call(arguments, "|").substr(0, 40)); } };
 function check(c, msg) { nChecks++; if (!c) fails.push(msg); }
 // fresh(mode, debug): reload main_view.js with the given require mode and a clean recorder
 function fresh(mode, debug) {
@@ -74,7 +76,7 @@ check(cmds.some(function (c) { return c.indexOf("stroke") === 0; }), "grid strok
 // --- theme: asks 5 tokens, replies change the painted colours
 TEST.out = [];
 theme();
-check(TEST.out.join("|") === "0 live_control_bg|0 live_control_fg|0 live_value_arc|0 live_control_selection|0 live_lcd_bg", "theme asks 5 tokens: " + TEST.out.join("|"));
+check(TEST.out.join("|") === "0 live_control_bg|0 live_control_fg|0 live_value_arc|0 live_control_selection|0 live_lcd_bg|0 live_record", "theme asks 6 tokens: " + TEST.out.join("|"));
 messagename = "live_lcd_bg"; anything(0.25, 0.5, 0.75, 1);
 repaint();
 check(colorOf(0) === "0.25,0.5,0.75,1", "field background uses the live_lcd_bg token: " + colorOf(0));
@@ -191,6 +193,32 @@ bang();
 check(pool.aliveCount() === 3 * BURST, "3 new output grains become " + 3 * BURST + " particles: " + pool.aliveCount());
 repaint();
 check(mgraphics.cmds.filter(function (c) { return c.indexOf("rectangle ") === 0; }).length >= 4, "particle squares painted");
+
+// --- hover help: Info View text on change only, tooltip after the mouse rests, hidden while pressed; icon click, update dot
+setPosition(0); setWidth(100); notes = []; TEST.out = [];
+q = at(0, 1); onidle(q.x, q.y); onidle(q.x + 1, q.y);
+check(notes.join(";") === "annotation_name|Position;annotation|Where the stereo image sits, ", "Info View gets the point's help once: " + notes.join(";"));
+repaint();
+check(texts().indexOf("Drag: position \u00b7 Wheel while held: width") < 0, "no tooltip right away");
+for (i = 0; i < 14; i++) bang();
+repaint();
+check(texts().indexOf("Drag: position \u00b7 Wheel while held: width") >= 0, "tooltip after the mouse rested: " + texts().join("|"));
+onclick(q.x, q.y, 1, 0, 0, 0, 0); repaint();
+check(texts().indexOf("Drag: position \u00b7 Wheel while held: width") < 0, "tooltip hidden while a button is down");
+ondrag(q.x, q.y, 0, 0, 0, 0, 0); notes = []; TEST.out = [];
+onidleout();
+check(notes.join(";").indexOf("annotation_name|stereoSplit") === 0, "leaving writes the general help: " + notes.join(";"));
+var ic = L0().infoIcon, ix = ic.x + ic.w / 2, iy = ic.y + ic.h / 2;
+setPosition(10); TEST.out = [];
+onclick(ix, iy, 1, 0, 0, 0, 0); ondrag(ix, iy, 0, 0, 0, 0, 0);
+check(TEST.out.join("|") === "1 about 1" && state.p === 0.2, "icon click sends about 1 and moves nothing: " + TEST.out.join("|"));
+notes = []; onidle(ix, iy);
+check(notes[0] === "annotation_name|About stereoSplit", "icon hover: About help: " + notes.join(";"));
+repaint();
+check(!mgraphics.cmds.some(function (c) { return c.indexOf("set_source_rgba 1 0.333 0.349 ") === 0; }), "no update dot by default");
+update(1); repaint();
+check(mgraphics.cmds.some(function (c) { return c.indexOf("set_source_rgba 1 0.333 0.349 ") === 0; }), "update 1: red dot on the icon");
+update(0); onidleout(); setPosition(0);
 
 // --- chips: L/R SWAP lights for a negative width, MONO wins over it
 repaint();
