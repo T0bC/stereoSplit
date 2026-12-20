@@ -5,7 +5,7 @@
 //          p = smoothed position (-1..1), w = smoothed width (-1..1, negative = channels swapped)
 //          vL = clamp(p - w), vR = clamp(p + w)            (each channel stops at hard left / right)
 //          theta = (v + 1) pi / 4;  to out L = cos(theta), to out R = sin(theta)   (constant power, -3.01 dB at centre)
-//          panOutL = gLL in1 + gRL in2        panOutR = gLR in1 + gRR in2
+//          panOutL = gLL in1 + gRL in2        panOutR = gLR in1 + gRR in2   (gXY = input X -> output Y)
 //        p = 0, w = 1 gives vL = -1, vR = 1: an exact pass-through. The gains are recomputed every sample from the
 //        smoothed values, so a move stays on the constant-power curve. The smoothing is a one-pole filter with a
 //        20 ms time constant; its coefficient is recomputed only when the sample rate changes.
@@ -16,6 +16,7 @@
 //          Params panPos (0) and panWidth (100); Histories smP (0), smW (1), smCoef (0.001), smSrLast (-1).
 //        Inputs  in1, in2 (main audio); Params panPos in -50..50 (50L..50R), panWidth in -100..100 (percent).
 //        Output  panOutL, panOutR (plain variables) = the panned signal; the caller wires them to out1 / out2.
+//                panGLL, panGLR, panGRL, panGRR = the four smoothed gains of this sample (read by gen/lib/autogain.genexpr).
 
 // smoothing coefficient: 1 - exp(-1 / (tau * samplerate)), tau = 20 ms; only when the sample rate changed
 if (samplerate != smSrLast) {
@@ -36,5 +37,9 @@ panThL = (panVL + 1) * 0.7853981633974483;
 panThR = (panVR + 1) * 0.7853981633974483;
 
 // 2 x 2 matrix: input L -> (cos, sin)(thL), input R -> (cos, sin)(thR)
-panOutL = cos(panThL) * in1 + cos(panThR) * in2;
-panOutR = sin(panThL) * in1 + sin(panThR) * in2;
+panGLL = cos(panThL);
+panGLR = sin(panThL);
+panGRL = cos(panThR);
+panGRR = sin(panThR);
+panOutL = panGLL * in1 + panGRL * in2;
+panOutR = panGLR * in1 + panGRR * in2;
