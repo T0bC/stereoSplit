@@ -1,8 +1,9 @@
-// main_view_smoke_test.js - jsc smoke test for the placeholder view in main_view.js with the host mocks of test/mocks.js
+// main_view_smoke_test.js - jsc smoke test for the stage-arc view in main_view.js with the host mocks of test/mocks.js
 // What: loads main_view.js through the module loader (both resolution patterns), checks the Max handlers (buffers, theme,
-//       bang, theme replies) and the paint: a background filled with a theme colour and the device name text.
-// Why:  quick check that the entry file runs at all, without the golden regression. The number of loaded modules
-//       asserted here is the "loader_modules" value in project.json.
+//       bang, setPosition / setWidth / viewpath), the mouse gestures and what goes out to the parameters, the particle
+//       feed, mono hiding and the paint (background, grid, handles, badges).
+// Why:  quick check that the entry file runs at all and that the parameter path has no feedback loop, without the golden
+//       regression. The number of loaded modules asserted here is the "loader_modules" value in project.json.
 // Run:  jsc test/main_view_smoke_test.js -- <project root>   (tools/run_tests.py does this). Prints "MAIN VIEW TEST OK".
 
 var ROOT = String(arguments[0] || ".").replace(/\/?$/, "/");
@@ -10,7 +11,7 @@ load(ROOT + "test/mocks.js");
 load(ROOT + "test/fixtures.js");
 TEST.root = ROOT;
 
-var N_MODULES = 2;   // prims.js + placeholder.js
+var N_MODULES = 12;   // prims, pan_model, mono_detect, grain_reader, band_mix, arc_geom, hit_test, particles, feed, arc_draw, particle_draw, mouse
 var fails = [], nChecks = 0;
 function check(c, msg) { nChecks++; if (!c) fails.push(msg); }
 // fresh(mode, debug): reload main_view.js with the given require mode and a clean recorder
@@ -30,6 +31,14 @@ function colorOf(i) {
     var cs = mgraphics.cmds.filter(function (c) { return c.indexOf("set_source_rgba ") === 0; });
     return cs[i] ? cs[i].substr(16).split(" ").join(",") : null;
 }
+// params(): the Position / Width messages sent out of outlet 1 since the last call
+function params() {
+    var o = TEST.out.filter(function (l) { return l.indexOf("1 ") === 0; }).map(function (l) { var a = l.split(" "); return a[0] + " " + a[1] + " " + Number(a[2]).toFixed(3).replace(/\.?0+$/, ""); });
+    TEST.out = [];
+    return o.join("|");
+}
+// at(pos, corr): pixel of a field position in the current layout
+function at(pos, corr) { return mGeom.layout(420, 169).fieldPoint(pos, corr === undefined ? 1 : corr); }
 
 // --- loader, both resolution patterns
 ["dot", "bare"].forEach(function (mode) {
@@ -42,48 +51,126 @@ function colorOf(i) {
 // --- silent console on load (DEBUG off)
 fresh("dot", false);
 check(TEST.posts.length === 0, "no Console output on load: " + TEST.posts.join("|"));
+check(outlets === 2, "two outlets");
 
 // --- handlers do not throw
 var threw = null;
-TEST.store["---meta"] = TEST.store.m;
-try { buffers("---meta"); theme(); bang(); onresize(420, 169); } catch (e) { threw = String(e); }
+try { buffers("m", "g"); theme(); bang(); onresize(420, 169); } catch (e) { threw = String(e); }
 check(threw === null, "buffers/theme/bang/onresize do not throw: " + threw);
 check(TEST.posts.length === 0, "handlers are silent: " + TEST.posts.join("|"));
 
-// --- paint: themed background + device name
+// --- paint: themed background, grid, handles, badges
 repaint();
 var cmds = mgraphics.cmds;
 var rectAt = cmds.indexOf("rectangle 0 0 420 169");
 check(rectAt > 0 && cmds[rectAt - 1].indexOf("set_source_rgba ") === 0 && cmds[rectAt + 1] === "fill", "background rectangle filled with a colour");
-check(texts().indexOf("stereoSplit") >= 0, "device name painted: " + texts().join("|"));
-check(!cmds.some(function (c) { return c.indexOf("stroke") === 0; }), "no grid / meter strokes");
+check(texts().indexOf("OUTPUT") >= 0 && texts().indexOf("L") >= 0 && texts().indexOf("R") >= 0, "badge and tags painted: " + texts().join("|"));
+check(cmds.some(function (c) { return c.indexOf("stroke") === 0; }), "grid strokes");
 
-// --- theme: asks tokens, replies change the painted colours
+// --- theme: asks 4 tokens, replies change the painted colours
 TEST.out = [];
 theme();
-check(TEST.out.length === 2 && TEST.out[0] === "0 live_control_bg" && TEST.out[1] === "0 live_control_fg", "theme asks 2 tokens: " + TEST.out.join("|"));
+check(TEST.out.join("|") === "0 live_control_bg|0 live_control_fg|0 live_value_arc|0 live_control_selection", "theme asks 4 tokens: " + TEST.out.join("|"));
 messagename = "live_control_bg"; anything(0.25, 0.5, 0.75, 1);
-messagename = "live_control_fg"; anything(0.9, 0.8, 0.7, 1);
 repaint();
 check(colorOf(0) === "0.25,0.5,0.75,1", "background uses the bg token: " + colorOf(0));
-check(colorOf(1) === "0.9,0.8,0.7,1", "text uses the fg token: " + colorOf(1));
+messagename = "live_value_arc"; anything(0.9, 0.8, 0.7, 1); repaint();
+check(mgraphics.cmds.some(function (c) { return c.indexOf("set_source_rgba 0.9 0.8 0.7 ") === 0; }), "handles use the accent token");
 messagename = "live_unknown"; anything(1, 1, 1, 1); repaint();
 check(colorOf(0) === "0.25,0.5,0.75,1", "unknown token ignored");
 
-// --- no mouse handlers of the old scope view
-check(typeof onidle === "undefined" && typeof ondrag === "undefined" && typeof onidleout === "undefined", "no hover handlers");
+// --- parameter messages set the state and send nothing out
+TEST.out = [];
+setPosition(-20); setWidth(50);
+check(state.p === -0.4 && state.w === 0.5, "setPosition / setWidth scale to -1..1: " + state.p + " " + state.w);
+check(TEST.out.length === 0, "messages from the parameters send nothing out (no feedback loop)");
+setPosition("x"); setWidth(500);
+check(state.p === -0.4 && state.w === 1, "bad value ignored, width clamped");
+setPosition(0); setWidth(100);
+
+// --- mouse: grab the point, drag, release
+var q = at(0, 1);
+onclick(q.x, q.y, 1, 0, 0, 0, 0);
+check(mouse.held() === "point", "press on the point holds it");
+q = at(0.5, 1);
+ondrag(q.x, q.y, 1, 0, 0, 0, 0);
+var sent = params();
+check(sent === "1 position 25", "drag sends position 25: " + sent);
+setPosition(-30);
+check(Math.abs(state.p - 0.5) < 1e-9, "parameter echo ignored while held");
+ondrag(q.x, q.y, 0, 0, 0, 0, 0);
+check(mouse.held() === null, "ondrag button 0 releases");
+setPosition(-30);
+check(state.p === -0.6, "parameter message accepted after release");
+
+// --- wheel while the point is held widens, otherwise nothing
+setPosition(0); setWidth(50);
+TEST.out = [];
+onwheel(0, 0, 0, 2);
+check(params() === "" && state.w === 0.5, "wheel without a held point does nothing");
+q = at(0, 1); onclick(q.x, q.y, 1, 0, 0, 0, 0);
+onwheel(q.x, q.y, 0, 2);
+sent = params();
+check(sent === "1 width 60", "wheel while held: width 60 %: " + sent);
+ondrag(q.x, q.y, 0, 0, 0, 0, 0);
+
+// --- whisker drag changes the width only, Alt moves one whisker
+setPosition(0); setWidth(100);
+q = at(1, 1); onclick(q.x, q.y, 1, 0, 0, 0, 0);
+check(mouse.held() === "whiskerR", "press on the right whisker holds it");
+q = at(0.5, 1); ondrag(q.x, q.y, 1, 0, 0, 0, 0);
+sent = params();
+check(sent === "1 width 50", "whisker drag: width 50: " + sent);
+ondrag(q.x, q.y, 0, 0, 0, 0, 0);
+setWidth(100);
+
+// --- double click resets
+setPosition(30); setWidth(20);
+q = at(0.3, 0); ondblclick(q.x, q.y, 1, 0, 0, 0, 0);
+check(state.p === 0 && state.w === 1, "double click on empty field resets both: " + state.p + " " + state.w);
+sent = params();
+check(sent === "1 position 0|1 width 100", "reset sends both values: " + sent);
+check(mouse.held() === null, "nothing held after the double click");
+
+// --- hover highlight does not throw and clears
+q = at(0, 1); onidle(q.x, q.y); repaint(); onidleout();
+check(hover === null, "hover cleared");
+
+// --- feed: the first frame only remembers the write index, later frames spawn the new grains
+var clock = 0; Date.now = function () { clock += 33; return clock; };
+FX.put(2, 0); FX.put(3, 512);
+bang();
+for (var s = 0; s < 3; s++) FX.grain(s, 1, 0.3, 0, 0.1, 0.05, 0.01);
+FX.put(2, 3);
+bang();
+check(pool.aliveCount() === 3, "3 new output grains become particles: " + pool.aliveCount());
+repaint();
+check(mgraphics.cmds.filter(function (c) { return c.indexOf("rectangle ") === 0; }).length >= 4, "particle squares painted");
+viewpath(0);
+check(pool.aliveCount() === 0, "switching the view path drops the particles");
+repaint();
+check(texts().indexOf("INPUT") >= 0, "INPUT badge");
+
+// --- mono input hides the whiskers
+FX.put(5, 0.1); FX.put(6, 0.1); FX.put(7, 0.995);
+for (var i = 0; i < 12; i++) bang();
+repaint();
+check(mono.isMono() === true && texts().indexOf("MONO") >= 0 && texts().filter(function (t) { return t === "R"; }).length === 1, "mono: badge, no whisker tags: " + texts().join("|"));
 
 // --- unknown buffer: one error line, paint still works
 TEST.posts = [];
-buffers("nope");
+buffers("nope", "g");
 check(TEST.posts.length === 1 && TEST.posts[0].indexOf("stereoSplit: buffers() failed") === 0, "unknown buffer: one error line");
-repaint();
+bang(); repaint();
 
 // --- loader failure
 fresh("none", false);
 check(modulesOk === false, "none: modulesOk false");
 var errs = TEST.posts.filter(function (p) { return p.indexOf("stereoSplit: could not load module") === 0; });
 check(errs.length === N_MODULES && TEST.posts.length === N_MODULES, "none: one error line per module: " + TEST.posts.join("|"));
+threw = null;
+try { onclick(10, 10, 1); ondrag(10, 10, 0); ondblclick(10, 10); onidle(10, 10); onwheel(1, 2, 3, 4); bang(); setPosition(1); viewpath(1); } catch (e) { threw = String(e); }
+check(threw === null, "none: handlers do not throw: " + threw);
 repaint();
 check(texts().some(function (s) { return s.indexOf("module load failed") >= 0; }), "red hint painted");
 
