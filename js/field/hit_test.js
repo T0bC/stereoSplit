@@ -1,12 +1,13 @@
 /*
  hit_test.js  --  what is under the mouse in the stage-arc field: point, a whisker, empty field or nothing
 
- WHAT   hit(L, state, x, y) -> "point" | "whiskerL" | "whiskerR" | "field" | "none"
-          L      layout from arc_geom (needs L.w, L.h, L.handlePoint and L.tags)
+ WHAT   hit(L, state, x, y) -> "agButton" | "point" | "whiskerL" | "whiskerR" | "field" | "none"
+          L      layout from arc_geom (needs L.w, L.h, L.handlePoint, L.tags and L.agButton)
           state  { p, w, monoHidden }: position and width -1..1; the point and the whiskers sit on the handle arc, the
                  whiskers at the channel pans vL = clamp(p - w) and vR = clamp(p + w) (crossed when w < 0);
                  monoHidden = the whiskers and their tags are not shown
-          "none" = the pixel is outside the canvas, "field" = inside it but on no handle.
+          "none" = the pixel is outside the canvas, "field" = inside it but on no handle,
+          "agButton" = on the Auto Gain button (L.agButton rect); it is tested first, so nothing under it can be grabbed.
         Grab radii in px: WHISKER_R 10 (disc around a whisker), POINT_R 8 (disc around the point), POINT_CORE 4,
         OVERLAP 6 (whisker closer to the point than this counts as sitting on it), TAG_HIT 7 (half edge of the grab box
         around an L / R tag centre). A pixel that is on no handle but inside a tag box grabs that whisker (the nearer tag
@@ -76,6 +77,8 @@ function tagHit(L, state, x, y) {
 // hit(L, state, x, y): the handle under pixel (x, y), see the header.
 function hit(L, state, x, y) {
     if (x < 0 || y < 0 || x > L.w || y > L.h) return "none";
+    var b = L.agButton;
+    if (b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return "agButton";
     var pt = L.handlePoint(state.p);
     var dP = dist(pt, x, y);
     var best = pickWhisker(whiskerCands(L, state, pt, x, y), x, pt.x);
