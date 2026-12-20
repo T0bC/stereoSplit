@@ -1,0 +1,16 @@
+{
+  "tolerance": 1e-7,
+  "note": "p = position, w = width (both -1..1); vL / vR = clamped channel pans of input L / R; g<in><out> = cos / sin of theta = (v + 1) pi / 4 (Live split-pan law). Values worked out by hand from the law: cos(pi/4) = 0.70710678 (-3.01 dB), cos(pi/8) = 0.92387953, sin(pi/8) = 0.38268343. Shared by test/pan_model_test.js and any gen~ check.",
+  "cases": [
+    {"name": "identity", "p": 0, "w": 1, "vL": -1, "vR": 1, "gLL": 1, "gLR": 0, "gRL": 0, "gRR": 1, "swap": false},
+    {"name": "mono centre", "p": 0, "w": 0, "vL": 0, "vR": 0, "gLL": 0.70710678, "gLR": 0.70710678, "gRL": 0.70710678, "gRR": 0.70710678, "swap": false},
+    {"name": "swap", "p": 0, "w": -1, "vL": 1, "vR": -1, "gLL": 0, "gLR": 1, "gRL": 1, "gRR": 0, "swap": true},
+    {"name": "clamp right edge", "p": 0.5, "w": 1, "vL": -0.5, "vR": 1, "gLL": 0.92387953, "gLR": 0.38268343, "gRL": 0, "gRR": 1, "swap": false},
+    {"name": "clamp left edge", "p": -1, "w": 0.3, "vL": -1, "vR": -0.7, "gLL": 1, "gLR": 0, "gRL": 0.97236992, "gRR": 0.23344536, "swap": false},
+    {"name": "mono hard right", "p": 1, "w": 0, "vL": 1, "vR": 1, "gLL": 0, "gLR": 1, "gRL": 0, "gRR": 1, "swap": false},
+    {"name": "mono hard left", "p": -1, "w": 0, "vL": -1, "vR": -1, "gLL": 1, "gLR": 0, "gRL": 1, "gRR": 0, "swap": false},
+    {"name": "narrow right", "p": 0.5, "w": 0.5, "vL": 0, "vR": 1, "gLL": 0.70710678, "gLR": 0.70710678, "gRL": 0, "gRR": 1, "swap": false},
+    {"name": "half swap", "p": 0, "w": -0.5, "vL": 0.5, "vR": -0.5, "gLL": 0.38268343, "gLR": 0.92387953, "gRL": 0.92387953, "gRR": 0.38268343, "swap": true},
+    {"name": "offcentre mono", "p": 0.3, "w": 0, "vL": 0.3, "vR": 0.3, "gLL": 0.52249856, "gLR": 0.85264016, "gRL": 0.52249856, "gRR": 0.85264016, "swap": false}
+  ]
+}
