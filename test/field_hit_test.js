@@ -30,6 +30,19 @@ function posApart(px) { return px / (L.rh * L.span); }
 // --- exported radii (the grab sizes)
 check(ht.WHISKER_R === 10 && ht.POINT_R === 8 && ht.POINT_CORE === 4 && ht.OVERLAP === 6, "grab radii 10 / 8 / 4 / 6");
 
+// --- Auto Gain button: wins over everything under it, the pixels just outside miss
+var B = L.agButton;
+check(B && B.h === 13 && B.y === 20 && B.x + B.w === L.w - 24, "button rect under L/R SWAP, right edge aligned: " + JSON.stringify(B));
+check(ht.hit(L, st(0, 1), B.x + B.w / 2, B.y + B.h / 2) === "agButton", "centre of the button");
+check(ht.hit(L, st(0, 1), B.x, B.y) === "agButton" && ht.hit(L, st(0, 1), B.x + B.w - 0.5, B.y + B.h - 0.5) === "agButton", "button corners hit");
+check(ht.hit(L, st(0, 1), B.x - 1, B.y + 5) !== "agButton" && ht.hit(L, st(0, 1), B.x + B.w, B.y + 5) !== "agButton", "just left / right of the button misses");
+check(ht.hit(L, st(0, 1), B.x + 5, B.y - 1) !== "agButton" && ht.hit(L, st(0, 1), B.x + 5, B.y + B.h) !== "agButton", "just above / below the button misses");
+check(ht.hit(L, st(0, 1), B.x + 5, B.y - 1) === "field", "the pixel above is the field again");
+// a small canvas: the button lies over the field, it still wins
+var narrow = geom.layout(120, 60), nb = narrow.agButton;
+check(ht.hit(narrow, st(0, 1), nb.x + 2, nb.y + 2) === "agButton", "button before the field in a small canvas");
+check(ht.hit(narrow, st(1, 1), -5, 3) === "none", "outside the canvas is still none");
+
 // --- point
 var s = st(0.2, 0.5);
 check(hitAt(s, rim(0.2)) === "point", "exactly on the point");
