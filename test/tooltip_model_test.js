@@ -54,6 +54,18 @@ check(t2.state() !== null, "custom delay");
 t2.tick(-50); t2.tick(NaN);
 check(t2.state() !== null, "bad dt ignored");
 
+// tick() returns true only when the visible tooltip changed (it appears), so an idle view needs no repaint
+var t3 = tm.create();
+check(t3.tick(100) === false, "tick without a target: false");
+t3.move("point", 1, 1);
+check(t3.tick(100) === false && t3.tick(299) === false, "waiting: false");
+check(t3.tick(1) === true, "the tick that reaches the delay: true");
+check(t3.tick(100) === false, "already visible: false");
+t3.press();
+check(t3.tick(100) === false, "hidden: false");
+t3.move(null, 1, 1);
+check(t3.tick(1000) === false, "target without a tip: false");
+
 if (fails.length) {
     print("TOOLTIP MODEL TEST FAILED (" + fails.length + " of " + nChecks + " checks):");
     fails.forEach(function (f) { print("  " + f); });
