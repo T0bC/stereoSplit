@@ -53,7 +53,7 @@ check(typeof P.createPool === "function", "createPool exported");
     var a = list(pool);
     check(a.length === 1, "one alive after spawn");
     check(near(a[0].pos, 0.5, 1e-6) && near(a[0].corr, -0.25, 1e-6), "pos / corr kept in the parameter domain");
-    check(near(a[0].r, 1, 1e-6) && near(a[0].g, 0, 1e-6) && near(a[0].b, 0, 1e-6), "pure low grain is red (band_mix passthrough)");
+    check(near(a[0].r, bandMix.PRIMARY_LOW[0], 1e-6) && near(a[0].g, bandMix.PRIMARY_LOW[1], 1e-6) && near(a[0].b, bandMix.PRIMARY_LOW[2], 1e-6), "pure low grain = low primary (band_mix passthrough)");
     check(a[0].age === 0, "age starts at 0");
     pool.spawn(grain(3, -9, 0, 0, 0.01, 2));
     var b = list(pool);
@@ -77,6 +77,20 @@ check(typeof P.createPool === "function", "createPool exported");
     // dB map: a -18 dBFS sine (mean square 0.008 = -21 dB) is clearly visible, -30 dB still above half, the floor is -54 dB
     check(P.levelOf(0.008) > 0.7, "-18 dBFS material is clearly visible: " + P.levelOf(0.008));
     check(P.levelOf(1e-3) > 0.5 && P.levelOf(3e-6) < 0.05 && near(P.levelOf(1e-5), 1 / 42 * 4, 1e-6), "dB map: -30 dB > 0.5, floor -54 dB");
+})();
+
+// --- highWeight: high-band energy counts extra for the level (size / opacity), never for colour or silence
+(function () {
+    var flat = mk({ capacity: 4, lifeMs: 1000 }), tilt = mk({ capacity: 4, lifeMs: 1000, highWeight: 16 });
+    flat.spawn(grain(0, 0, 0, 0, 1e-3, 1));
+    tilt.spawn(grain(0, 0, 0, 0, 1e-3, 1));
+    var a = list(flat)[0], b = list(tilt)[0];
+    check(near(a.level, P.levelOf(1e-3), 1e-9) && near(b.level, P.levelOf(16e-3), 1e-9), "high band +12 dB for the level: " + a.level + " -> " + b.level);
+    check(near(a.r, b.r, 1e-12) && near(a.g, b.g, 1e-12) && near(a.b, b.b, 1e-12), "highWeight leaves the colour alone");
+    var low = mk({ capacity: 4, lifeMs: 1000, highWeight: 16 });
+    low.spawn(grain(0, 0, 1e-3, 0, 0, 1));
+    check(near(list(low)[0].level, P.levelOf(1e-3), 1e-9), "highWeight leaves low-band grains alone");
+    check(tilt.spawn(grain(0, 0, 0, 0, 0, 2)) === false, "silence still spawns nothing");
 })();
 
 // --- no spawn for silence or bad input
