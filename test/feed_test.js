@@ -98,6 +98,24 @@ check(o.feed.gainDb() === 0, "NaN reads 0");
 o.feed.update(null, null, 1, 33);
 check(o.feed.gainDb() === 0, "missing meta buffer keeps the last value");
 
+// update() return value = "the picture may have changed": living particles now or at the previous frame, gain or mono change
+o = setup();
+check(o.feed.update(null, null, 1, 33) === false, "no meta buffer: nothing to repaint");
+check(o.feed.update(o.bm, o.bg, 1, 33) === false, "idle first frame (silent, no particles): no repaint");
+check(o.feed.update(o.bm, o.bg, 1, 33) === false, "idle frames stay false");
+o.meta[2] = 2; put(o, 0, 1, 0.3); put(o, 1, 1, 0.3);
+check(o.feed.update(o.bm, o.bg, 1, 33) === true, "new particles: repaint");
+check(o.feed.update(o.bm, o.bg, 1, 33) === true, "living particles: repaint");
+check(o.feed.update(o.bm, o.bg, 1, 1000) === true, "the frame in which the last particle retires: one more repaint (clears it)");
+check(o.pool.aliveCount() === 0 && o.feed.update(o.bm, o.bg, 1, 33) === false, "then idle again");
+o.meta[12] = -1.5;
+check(o.feed.update(o.bm, o.bg, 1, 33) === true, "applied gain changed: repaint");
+check(o.feed.update(o.bm, o.bg, 1, 33) === false, "same gain: no repaint");
+o.meta[5] = 0.1; o.meta[6] = 0.1; o.meta[7] = 0.99;
+var res = [];
+for (i = 0; i < 12; i++) res.push(o.feed.update(o.bm, o.bg, 1, 33));
+check(o.mono.isMono() === true && res.filter(Boolean).length === 1, "mono flips once: exactly one repaint: " + res.join(","));
+
 // seededRng: repeatable numbers in [0, 1)
 var r1 = feedMod.seededRng(7), r2 = feedMod.seededRng(7), a1 = r1(), a2 = r2(), b1 = r1();
 check(a1 === a2 && a1 !== b1 && a1 >= 0 && a1 < 1 && b1 >= 0 && b1 < 1, "seededRng is repeatable and in [0, 1)");
