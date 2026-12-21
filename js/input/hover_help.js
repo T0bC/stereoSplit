@@ -11,7 +11,7 @@
                                change, by info), the tooltip delay restarts (targets without a tip never show one)
           leave()              the mouse left: Info View shows the general help ("none"), the tooltip hides
           press()              a button went down: the tooltip hides
-          tick(dt)             dt ms passed (one frame)
+          tick(dt)             dt ms passed (one frame); true when the tooltip just appeared
           tooltip()            { text, target, x, y } to draw now, or null
  WHY    One place decides what the hover shows; the model, the Live glue and the drawing stay in their own modules.
  API    module.exports = { create }. No Max calls: everything goes through deps.
@@ -40,9 +40,9 @@ function create(deps) {
         deps.tip.press();
     }
 
-    // tick(dt): time passes.
+    // tick(dt): time passes; true when the tooltip just appeared.
     function tick(dt) {
-        deps.tip.tick(dt);
+        return deps.tip.tick(dt) === true;
     }
 
     // tooltip(): the tooltip to draw now or null.
