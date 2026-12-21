@@ -1,5 +1,5 @@
 // band_mix_test.js - jsc unit test for js/color/band_mix.js
-// What: pure bands give the primaries, equal energies give white, silence gives the grey fallback, the result is
+// What: pure bands give the (balanced) primaries, mixes are their normalised weighted sum, silence gives the grey fallback, the result is
 //       normalised (max channel 1) and level independent, the out argument is reused, quantize() snaps to levels.
 // Why:  the particle colour is the Band Mix model; the view relies on these exact properties.
 // Run:  jsc test/band_mix_test.js -- <project root>   (tools/run_tests.py does this). Prints "BAND MIX TEST OK".
@@ -24,17 +24,28 @@ check(typeof bm.bandMix === "function", "bandMix exported");
 check(typeof bm.quantize === "function", "quantize exported");
 check(bm.PRIMARY_LOW && bm.PRIMARY_MID && bm.PRIMARY_HIGH, "primaries exported");
 
+// --- primaries: balanced brightness (pure RGB blue was too dark on the scope background); max channel 1 each
+var PL = [1, 0.35, 0.3], PM = [0.29, 1, 0.42], PH = [0.3, 0.55, 1];
+// expect(e): normalised sum of the primaries weighted by the band energies e
+function expect(e) {
+    var c = [0, 1, 2].map(function (k) { return e[0] * PL[k] + e[1] * PM[k] + e[2] * PH[k]; });
+    var m = Math.max(c[0], c[1], c[2]);
+    return { r: c[0] / m, g: c[1] / m, b: c[2] / m };
+}
+// same(c, e): c equals expect(e)
+function same(c, e) { var x = expect(e); return isRgb(c, x.r, x.g, x.b); }
+check(bm.PRIMARY_LOW.join() === PL.join() && bm.PRIMARY_MID.join() === PM.join() && bm.PRIMARY_HIGH.join() === PH.join(), "primaries are the balanced set");
+
 // --- pure bands -> primaries
-check(isRgb(bm.bandMix(1, 0, 0), 1, 0, 0), "pure low = red");
-check(isRgb(bm.bandMix(0, 1, 0), 0, 1, 0), "pure mid = green");
-check(isRgb(bm.bandMix(0, 0, 1), 0, 0, 1), "pure high = blue");
-check(isRgb(bm.bandMix(1e-6, 0, 0), 1, 0, 0), "tiny pure low is still normalised to 1");
+check(isRgb(bm.bandMix(1, 0, 0), PL[0], PL[1], PL[2]), "pure low = low primary");
+check(isRgb(bm.bandMix(0, 1, 0), PM[0], PM[1], PM[2]), "pure mid = mid primary");
+check(isRgb(bm.bandMix(0, 0, 1), PH[0], PH[1], PH[2]), "pure high = high primary");
+check(isRgb(bm.bandMix(1e-6, 0, 0), PL[0], PL[1], PL[2]), "tiny pure low is still normalised to 1");
 
 // --- mixes
-check(isRgb(bm.bandMix(0.3, 0.3, 0.3), 1, 1, 1), "equal energies = white");
-check(isRgb(bm.bandMix(0.5, 0, 0.5), 1, 0, 1), "low + high = magenta");
-var c = bm.bandMix(0.5, 0.25, 0.1);
-check(near(c.r, 1, 1e-12) && near(c.g, 0.5, 1e-12) && near(c.b, 0.2, 1e-12), "ratio kept: 0.5 / 0.25 / 0.1 -> 1 / 0.5 / 0.2");
+check(same(bm.bandMix(0.3, 0.3, 0.3), [1, 1, 1]), "equal energies = sum of the primaries");
+check(same(bm.bandMix(0.5, 0, 0.5), [1, 0, 1]), "low + high = mix of both primaries");
+check(same(bm.bandMix(0.5, 0.25, 0.1), [0.5, 0.25, 0.1]), "ratio kept: 0.5 / 0.25 / 0.1");
 
 // --- normalisation and level independence
 [[0.2, 0.05, 0.9], [1, 1, 0.01], [1e-8, 3e-8, 2e-8]].forEach(function (e) {
@@ -54,9 +65,9 @@ check(near(c.r, 1, 1e-12) && near(c.g, 0.5, 1e-12) && near(c.b, 0.2, 1e-12), "ra
 // --- out argument is filled and returned (no allocation)
 var out = { r: 0, g: 0, b: 0 };
 var ret = bm.bandMix(0, 0, 1, out);
-check(ret === out && isRgb(out, 0, 0, 1), "out reused and returned");
+check(ret === out && isRgb(out, PH[0], PH[1], PH[2]), "out reused and returned");
 bm.bandMix(1, 0, 0, out);
-check(isRgb(out, 1, 0, 0), "out overwritten on the next call");
+check(isRgb(out, PL[0], PL[1], PL[2]), "out overwritten on the next call");
 
 // --- quantize
 var q = bm.quantize(0.5, 16);
