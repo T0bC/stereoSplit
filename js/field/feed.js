@@ -7,6 +7,8 @@
         read frame 12 (applied auto-gain in dB; gainDb() returns the last value, 0 before the first frame or when it is not
         a number), age the pool by dtMs, step the mono detector (skipped while the input is silent, so a pause keeps the state),
         and spawn the grains written since the previous frame from the selected path (the device writes path 1 = output only).
+        update() returns true when the picture may have changed (living particles now or last frame, new gain, mono flip),
+        so the view can skip the repaint of an idle device.
  GRAINS carry no sequence number: the number of new grains = write index now - write index at the last frame (modulo
         ring size, grain_reader.newCount). The first frame only remembers the index (the 3 s of history are not replayed).
  ALSO   seededRng(seed) -> () => [0, 1): small deterministic generator for the particle jitter (repeatable test pictures).
@@ -37,6 +39,7 @@ function seededRng(seed) {
 function create(deps) {
     var lastIdx = -1;   // write index at the previous frame, -1 = no frame yet
     var gain = 0;       // applied auto-gain dB of the last frame
+    var wasAlive = false;   // the pool had living particles at the previous frame
 
     // spawnNew(bufGrains, idx, ring, path): spawn the grains written since the last frame.
     function spawnNew(bufGrains, idx, ring, path) {
@@ -47,14 +50,20 @@ function create(deps) {
         deps.pool.ingest(deps.reader.decode(data, idx, path, n), 0);
     }
 
-    // update(bufMeta, bufGrains, path, dtMs): one frame, see the header.
+    // update(bufMeta, bufGrains, path, dtMs): one frame, see the header. Returns true when the picture may differ from the
+    // last frame: particles alive now or at the previous frame (so the frame that retires the last one still repaints),
+    // the applied gain changed, or the mono state flipped.
     function update(bufMeta, bufGrains, path, dtMs) {
-        if (!bufMeta) return;
+        if (!bufMeta) return false;
         var meta = toArray(bufMeta.peek(1, 0, META_FRAMES));
+        var oldGain = gain, oldMono = deps.mono.isMono();
         gain = isFinite(meta[GAIN_FRAME]) ? meta[GAIN_FRAME] : 0;
         deps.pool.step(dtMs);
         if (meta[5] + meta[6] > SILENCE_POWER) deps.mono.step(meta[7], dtMs);
         if (bufGrains) spawnNew(bufGrains, Math.round(meta[2]), meta[3] > 0 ? meta[3] : deps.reader.layout.slots, path);
+        var alive = deps.pool.aliveCount() > 0, changed = alive || wasAlive || gain !== oldGain || deps.mono.isMono() !== oldMono;
+        wasAlive = alive;
+        return changed;
     }
 
     // gainDb(): the applied auto-gain (dB) of the last frame.
