@@ -110,7 +110,7 @@ var pool = null, mono = null, feed = null, gest = null, arcView = null, particle
 var tipView = null, hoverHelp = null;
 var viewBox = (this && this.box) ? this.box : null;   // this v8ui's own box (Info View attributes); null in tests / browser
 if (modulesOk) {
-    pool = mParticles.createPool({ capacity: 2048, lifeMs: 900, jitter: 0.015, perGrain: BURST, bandMix: mBand.bandMix, rng: mFeed.seededRng(1) });
+    pool = mParticles.createPool({ capacity: 2048, lifeMs: 900, jitter: 0.015, perGrain: BURST, highWeight: 16, bandMix: mBand.bandMix, rng: mFeed.seededRng(1) });
     mono = mMono.createMonoDetect();
     feed = mFeed.create({ reader: mReader, pool: pool, mono: mono });
     arcView = mArcDraw.create(mPrims, mPan.pan);
