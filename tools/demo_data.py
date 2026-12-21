@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """demo_data.py -- precompute the analysis data of the stereoSplit browser demo.
 
-WHAT  Synthesises four stereo test signals (no samples), runs them through the INPUT analysis of the gen~ model
-      (test/sim/gen_model.py: 256-sample grains, LR4 bands at 300 / 3000 Hz) and writes one script file per signal to
+WHAT  Synthesises four stereo test signals (no samples), runs them through the analysis of the gen~ model
+      (test/sim/gen_model.py: 256-sample grains, LR4 bands at 300 / 3000 Hz, applied here to the demo INPUT; the device
+      itself only analyses bands / grains of its output) and writes one script file per signal to
       site/data/<id>.js. Per grain it stores the window powers PL = <L^2>, PR = <R^2> and the cross term X = <L R>,
       broadband and for the low / mid / high band. Also writes test/demo_model_cases.json, reference numbers of the
       gen~ model for the browser output model (test/demo_model_test.js).
