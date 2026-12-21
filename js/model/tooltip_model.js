@@ -5,7 +5,8 @@
           move(target, x, y)  the mouse moved (no button) over target; target null = nothing to show. Restarts the delay.
           press()             a button went down: hidden until the next move
           leave()             the mouse left the view: hidden until the next move
-          tick(dt)            dt ms passed (one frame of the redraw loop; bad values are ignored)
+          tick(dt)            dt ms passed (one frame of the redraw loop; bad values are ignored); true when the tooltip
+                              has just appeared (the view needs a repaint)
           state()             null, or { target, x, y } once the mouse has rested DELAY_MS on the target
         opts.delayMs overrides DELAY_MS (400 ms).
  WHY    Timing counts the frames of the existing redraw loop (no timers), so the tooltip needs no extra Max object.
@@ -38,9 +39,11 @@ function create(opts) {
         cur = null;
     }
 
-    // tick(dt): time passes.
+    // tick(dt): time passes; true when the visible tooltip changed (it just appeared).
     function tick(dt) {
+        var before = state() !== null;
         if (typeof dt === "number" && dt > 0 && isFinite(dt)) waited += dt;
+        return !before && state() !== null;
     }
 
     // state(): the tooltip to show now, or null.
