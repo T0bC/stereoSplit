@@ -28,7 +28,7 @@
 
  Messages (from the patch):
    buffers <meta> <grains>   bind the meta and grain buffer~ (sent at loadbang)
-   bang                      advance one frame: read the buffers, redraw (driven by a qmetro, ~30 fps)
+   bang                      advance one frame: read the buffers, redraw if needed (driven by a qmetro, ~30 fps)
    theme                     request the theme colours (outlet 0 -> live.colors, replies come back as `<token> r g b a`)
    setPosition <v>           Position parameter value, -50..50       setWidth <v>   Width parameter value, -100..100 %
    setAutoGain <0|1>         Auto Gain parameter value (stored in state, repaints)
@@ -102,7 +102,7 @@ var mHover = loadModule("js/input", "hover_help.js");
 var modulesOk = !!(mPrims && mPan && mMono && mReader && mBand && mGeom && mHit && mParticles && mFeed && mArcDraw && mPartDraw && mHandleDraw && mOverlay && mReadout && mMouse && mGest && mHelp && mTipModel && mTipDraw && mInfoView && mHover);
 if (DEBUG && loadedVia.length > 0) post(tag + ": modules loaded via " + loadedVia.join(", ") + "\n");
 
-var BURST = 6;              // particles per analysis grain (dense cloud like the design mockup)
+var BURST = 1;              // particles per analysis grain (1 = every dot is one real measurement)
 var OUT_PATH = 1;           // the scope always shows the output grains (path 1 of the grain ring)
 
 // per-view objects made by the modules (null if a module is missing -> paint shows a hint)
@@ -210,14 +210,14 @@ function update(v) {
     mgraphics.redraw();
 }
 
-// bang(): one frame from the qmetro: read the analysis, then repaint.
+// bang(): one frame from the qmetro: read the analysis, repaint only when something can have changed.
 function bang() {
     var now = Date.now();
     var dt = lastFrame > 0 ? Math.min(100, Math.max(0, now - lastFrame)) : 0;
     lastFrame = now;
-    if (feed) feed.update(bufMeta, bufGrains, OUT_PATH, dt);
-    if (hoverHelp) hoverHelp.tick(dt);
-    mgraphics.redraw();
+    var moved = feed ? feed.update(bufMeta, bufGrains, OUT_PATH, dt) : false;
+    var tipOn = hoverHelp ? hoverHelp.tick(dt) : false;
+    if (moved || tipOn) mgraphics.redraw();
 }
 
 // onresize(w, h): repaint when the device is resized.
