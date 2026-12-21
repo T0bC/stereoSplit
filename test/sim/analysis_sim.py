@@ -91,7 +91,7 @@ def test_biquads():
 
 
 def test_position(sr=48000):
-    """Grain position of mono / one-channel input after the split pan, and the input side."""
+    """Grain position of mono / one-channel input after the split pan; the input pair has stats only, no grains."""
     n = int(0.6 * sr)
     s = sine(n, 997, sr)
     rows = []
@@ -107,11 +107,12 @@ def test_position(sr=48000):
         go = g.grains(1, 1)[0]
         check(abs(go[0] - pos_e) < 1e-6, "out position %s p=%g w=%g: %g vs %g" % (kind, p, w, go[0], pos_e))
         check(abs(go[1] - 1) < 1e-6, "out corr %s p=%g w=%g: %g" % (kind, p, w, go[1]))
-        gi = g.grains(0, 1)[0]
+        check(not g.grains(0, 512).any(), "input grain frames (path 0) stay unwritten")
         pos_in = {"mono": 0.0, "Lonly": -1.0, "Ronly": 1.0}[kind]
-        check(abs(gi[0] - pos_in) < 1e-6 and abs(gi[1] - 1) < 1e-6, "in grain %s: %s" % (kind, gi[:2]))
+        pi = g.pairs[0]
+        check(abs(stereo_pos(pi.stPL, pi.stPR) - pos_in) < 1e-6, "input slow-stat position %s" % kind)
         rows.append("%s p=%.2f w=%.2f -> %.4f" % (kind, p, w, go[0]))
-    note("position: input and output grain positions match the pan law in 8 cases; " + "; ".join(rows[:3]) + " ...")
+    note("position: output grain positions match the pan law in 8 cases, input stats position and unwritten input grains checked; " + "; ".join(rows[:3]) + " ...")
 
 
 def test_correlation(sr=48000):
@@ -124,7 +125,7 @@ def test_correlation(sr=48000):
     for name, l, r, expect in (("L=R", noise, noise, 1.0), ("L=-R", noise, -noise, -1.0), ("independent", noise, other, 0.0)):
         g = Gen(sr)
         g.run(l, r)
-        grains = g.grains(0, 100)
+        grains = g.grains(1, 100)
         if name == "independent":
             m, sd = grains[:, 1].mean(), grains[:, 1].std()
             check(abs(m) < 0.05 and sd < 0.15, "independent noise grain corr mean %.3f sd %.3f" % (m, sd))
@@ -136,7 +137,7 @@ def test_correlation(sr=48000):
             got[name] = "%.3f" % g.meta[7]
     g = Gen(sr)
     g.run(np.zeros(4096), np.zeros(4096))
-    gr = g.grains(0, 1)[0]
+    gr = g.grains(1, 1)[0]
     check(gr[0] == 0 and gr[1] == 1 and gr[2] == gr[3] == gr[4] == 0, "silence grain: %s" % gr)
     check(g.meta[7] == 1 and g.meta[10] == 1, "silence slow corr")
     note("correlation: L=R %s, L=-R %s, independent %s; silence -> pos 0, corr 1" % (got["L=R"], got["L=-R"], got["independent"]))
@@ -151,7 +152,7 @@ def test_bands():
                 s = sine(int(0.25 * sr), freq, sr, 0.5)
                 g = Gen(sr)
                 g.run(s, sign * s)
-                e = g.grains(0, 8)[:, 2:5].mean(axis=0)
+                e = g.grains(1, 8)[:, 2:5].mean(axis=0)
                 db = 10 * np.log10(np.maximum(e, 1e-30))
                 sep = db[idx] - max(db[i] for i in range(3) if i != idx)
                 ref = 10 * np.log10(0.125)       # amplitude 0.5 sine: mean power 0.125 per channel
@@ -187,7 +188,7 @@ def test_ring(sr=48000):
     check(g.ticks == 515, "ticks %d" % g.ticks)
     check(g.meta[2] == 3 and g.meta[3] == 512 and g.meta[4] == sr and g.meta[11] == 256, "meta frames 2 / 3 / 4 / 11: %s" % g.meta[:12])
     check(g.meta[2] == g.grIdx, "meta write index = next slot")
-    gr = g.grains(0, 512)
+    gr = g.grains(1, 512)
     check(np.allclose(gr[:, 0], 0, atol=1e-12) and np.allclose(gr[:, 1], 1), "all 512 slots written, mono input")
     check(abs(gr[0, 2] - 0.01) < 1e-9 and gr[0, 3] < 1e-9 and gr[0, 4] < 1e-9, "DC 0.1: window power 0.01 in the low band, %s" % gr[0])
     settle = 0.01 * (1 - math.exp(-n / sr / 0.3))      # one-pole step response after n samples
