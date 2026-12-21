@@ -13,13 +13,12 @@
 //        coefficient sets (b0, b1, a1, a2; b2 = b0) in the shared Data bdC (16), recomputed when the sample rate changes.
 // WHY    The colour of a particle comes from the band mix of the window it was measured in (gen/lib/grains.genexpr).
 // HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
-//          // @include gen/lib/bands.genexpr [as out]
-//        stands in gen/main.genexpr (one include per signal pair; the main instance is the input pair).
+//          // @include gen/lib/bands.genexpr as out
+//        stands in gen/main.genexpr (only the output pair is split into bands: instance "out").
 //        Inputs (set before the include): anL@@, anR@@. Outputs: bdPLo@@, bdPMid@@, bdPHi@@ (plain variables).
-//        Declarations in gen/main.genexpr: shared: Data bdC (16) and History bdSrLast (-1); per instance: Data bdZ@@ (32) and bdV@@ (4).
+//        Declarations in gen/main.genexpr: Data bdC (16) and History bdSrLast (-1); per instance: Data bdZ@@ (32) and bdV@@ (4).
 
-// coefficients (RBJ cookbook, Q = 1 / sqrt 2): only when the sample rate changed (main instance computes them)
-// @if main
+// coefficients (RBJ cookbook, Q = 1 / sqrt 2): only when the sample rate changed
 if (samplerate != bdSrLast) {
     for (bdJ = 0; bdJ < 4; bdJ += 1) {
         bdW0 = 6.283185307179586 * ((bdJ < 2) ? 300 : 3000) / samplerate;
@@ -36,7 +35,6 @@ if (samplerate != bdSrLast) {
     }
     bdSrLast = samplerate;
 }
-// @endif
 
 // filter both channels; accumulate the band powers
 bdPLo@@ = 0;
