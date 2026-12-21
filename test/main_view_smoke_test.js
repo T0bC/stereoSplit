@@ -194,6 +194,16 @@ check(pool.aliveCount() === 3 * BURST, "3 new output grains become " + 3 * BURST
 repaint();
 check(mgraphics.cmds.filter(function (c) { return c.indexOf("rectangle ") === 0; }).length >= 4, "particle squares painted");
 
+// --- idle skip: bang() repaints only while particles live (plus the frame that clears them) or something else changed
+var redraws = 0; mgraphics.redraw = function () { redraws++; };
+bang(); check(redraws === 1, "bang with living particles repaints");
+Date.now = function () { clock += 1000; return clock; };
+for (i = 0; i < 12; i++) bang();
+redraws = 0; bang(); bang();
+check(pool.aliveCount() === 0 && redraws === 0, "idle bang (no particles, same gain / mono) does not repaint: " + redraws);
+Date.now = function () { clock += 33; return clock; };
+mgraphics.redraw = function () {};
+
 // --- hover help: Info View text on change only, tooltip after the mouse rests, hidden while pressed; icon click, update dot
 setPosition(0); setWidth(100); notes = []; TEST.out = [];
 q = at(0, 1); onidle(q.x, q.y); onidle(q.x + 1, q.y);
