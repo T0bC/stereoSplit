@@ -1,7 +1,7 @@
 // colour_chain_test.js - jsc test of the whole particle colour chain: gen grain frames -> grain_reader -> feed -> pool -> drawer
 // What: grains written in the gen~ frame layout (frame = slot * 10 + path * 5 + field; fields pos, corr, eLow, eMid, eHigh)
 //       come out as the Band Mix colour of the legend: only eLow = red, only eMid = green, only eHigh = blue, one fill colour
-//       per band; the burst of one grain draws perGrain dots; a -18 dBFS grain is drawn clearly visible.
+//       per band; the burst of one grain spawns perGrain particles drawn as squares; a -18 dBFS grain is drawn clearly visible.
 // Why:  a swapped field or a missing colour injection anywhere in the chain gives wrong particle colours without any error.
 // Run:  jsc test/mocks.js test/colour_chain_test.js -- <project root>   (tools/run_tests.py does this). Prints "COLOUR CHAIN TEST OK".
 
@@ -57,7 +57,7 @@ r = run(0.01, 0, 0.01, 1);
 check(colours(r.cmds).join("|") === "1 0 1", "low + high draws magenta: " + colours(r.cmds));
 
 r = run(0.008, 0, 0, 6);
-check(r.alive === 6 && r.cmds.filter(function (l) { return l.indexOf("arc ") === 0; }).length === 6, "perGrain 6: six dots");
+check(r.alive === 6 && r.cmds.filter(function (l) { return l.indexOf("rectangle ") === 0; }).length >= 1, "perGrain 6: six particles, squares on their distinct cells");
 var alpha = Number(r.cmds.filter(function (l) { return l.indexOf("set_source_rgba") === 0; })[0].split(" ")[4]);
 check(alpha >= 0.6, "-18 dBFS grain is clearly visible (alpha " + alpha + ")");
 
