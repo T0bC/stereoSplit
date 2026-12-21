@@ -3,7 +3,8 @@ gen_model.py  --  sample-by-sample Python model of the stereoSplit gen~ (split p
 
 What: re-implements 1:1 (names kept) gen/main.genexpr and gen/lib/{split_pan,autogain,stereo_funcs,stereo_stats,bands,grains}.genexpr:
       Gen(sr).process(in1, in2) -> (out1, out2) per sample, with the meta frames (Gen.meta) and the grain ring (Gen.grain)
-      filled exactly like the buffers of the device.
+      filled exactly like the buffers of the device. The input pair has slow stats only; bands and grains run for the
+      output pair (grain path 1), the input grain frames (path 0) stay 0 like the unwritten buffer.
 Why:  nothing of the gen~ code can be run in Max during development; this is the closest executable specification.
       A change in the genexpr files must be mirrored here; test/sim/analysis_sim.py checks the numbers.
 Assumption: a gen~ History behaves like a variable inside one sample (a read after an assignment sees the new value).
@@ -47,7 +48,8 @@ def auto_gain_db(pl, pr, x, g_ll, g_lr, g_rl, g_rr):
 
 # ---------------------------------------------------------------- one analysed pair (stats + bands + grains)
 class Pair:
-    """State of stereo_stats + bands + grains for one stereo pair (path 0 = input, 1 = output)."""
+    """State of one analysed pair (path 0 = input: stats only in the gen~, 1 = output: stats + bands + grains).
+    The band / grain state exists for every pair so tools (tools/demo_data.py) can run the band filters on any signal."""
 
     def __init__(self, path):
         self.path = path
@@ -115,12 +117,14 @@ class Gen:
         return out
 
     def analyse(self, pr, an_l, an_r, tick):
-        """stereo_stats.genexpr + bands.genexpr + grains.genexpr for one pair."""
+        """stereo_stats.genexpr for one pair; bands.genexpr + grains.genexpr as well for the output pair (path 1)."""
         pr.stPL += self.stCoef * (an_l * an_l - pr.stPL)
         pr.stPR += self.stCoef * (an_r * an_r - pr.stPR)
         pr.stX += self.stCoef * (an_l * an_r - pr.stX)
         if tick:
             pr.stCorr = stereo_corr(pr.stPL, pr.stPR, pr.stX)
+        if pr.path != 1:
+            return
         lo, mid, hi = self.bands(pr, an_l, an_r)
         g = pr.grS
         g[0] += an_l * an_l
