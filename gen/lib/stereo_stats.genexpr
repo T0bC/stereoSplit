@@ -2,7 +2,7 @@
 //
 // WHAT   One-pole averages (time constant 300 ms) of L^2, R^2 and L R: stPL, stPR, stX. On every grain tick the
 //        correlation stCorr = stereoCorr(stPL, stPR, stX) is refreshed (1 for silence, see gen/lib/stereo_funcs.genexpr).
-//        These are the numbers the mono detection and (later) the auto gain read from the meta buffer.
+//        These are the numbers the mono detection (view) and the auto gain (gen~, input pair) read.
 // WHY    Separate from the grains: the grains answer "what is happening now" (5 ms windows), the stats answer
 //        "what is the material like" (calm, stable values).
 // HOW IT IS USED  NOT a standalone file: tools/amxd.py pack pastes it where the line
