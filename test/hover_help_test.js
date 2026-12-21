@@ -45,6 +45,10 @@ check(sent.join("|").indexOf("annotation_name=stereoSplit") === 0 && h.tooltip()
 h.leave();
 check(sent.length === 2, "leave twice writes once");
 
+// tick(dt) passes the tooltip's "visible tooltip changed" flag on
+h.hover("point", 3, 3);
+check(h.tick(100) === false && h.tick(300) === true && h.tick(10) === false, "tick returns true when the tooltip appears");
+
 if (fails.length) {
     print("HOVER HELP TEST FAILED (" + fails.length + " of " + nChecks + " checks):");
     fails.forEach(function (f) { print("  " + f); });
