@@ -1,0 +1,12 @@
+{
+ "_about": "Parameters of the last released version (written by: python3 tools/amxd.py lock-params). Lint fails if a longname disappears or an enum's items are reordered / removed; appending is allowed. Re-run lock-params for every release; edit by hand only for a BREAKING release.",
+ "version": "2026.1",
+ "params": {
+  "Auto Gain": [
+   "Off",
+   "On"
+  ],
+  "Position": null,
+  "Width": null
+ }
+}
