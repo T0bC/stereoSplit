@@ -6,7 +6,7 @@
         Per frame: peek the meta buffer (frame 2 write index, 3 ring size, 5 / 6 input power L / R, 7 input correlation),
         read frame 12 (applied auto-gain in dB; gainDb() returns the last value, 0 before the first frame or when it is not
         a number), age the pool by dtMs, step the mono detector (skipped while the input is silent, so a pause keeps the state),
-        and spawn the grains written since the previous frame from the selected path (0 input, 1 output).
+        and spawn the grains written since the previous frame from the selected path (the device writes path 1 = output only).
  GRAINS carry no sequence number: the number of new grains = write index now - write index at the last frame (modulo
         ring size, grain_reader.newCount). The first frame only remembers the index (the 3 s of history are not replayed).
  ALSO   seededRng(seed) -> () => [0, 1): small deterministic generator for the particle jitter (repeatable test pictures).
