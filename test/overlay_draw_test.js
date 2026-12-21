@@ -35,7 +35,7 @@ var off = draw(scene({}));
 check(texts(off).indexOf("MONO") >= 0 && texts(off).indexOf("L/R SWAP") >= 0, "both chips drawn while inactive: " + texts(off).join("|"));
 check(!used(off, "1 0.5 0") && !used(off, "0 0.5 1"), "inactive chips use neither the accent nor the swap colour");
 check(["<300", "300-3k", ">3k Hz"].every(function (t) { return texts(off).indexOf(t) >= 0; }), "legend ranges: " + texts(off).join("|"));
-check(used(off, "1 0 0") && used(off, "0 1 0") && used(off, "0 0 1"), "legend squares in the Band Mix primaries");
+check(used(off, "1 0.35 0.3") && used(off, "0.29 1 0.42") && used(off, "0.3 0.55 1"), "legend squares in the Band Mix primaries");
 check(texts(off).length === 6, "nothing else is written while idle (legend, chips, button; no readout): " + texts(off).join("|"));
 
 // low-key overlay text: every fg-coloured text / plate has alpha <= 0.7
