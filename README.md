@@ -9,6 +9,8 @@
 
 A Max for Live audio effect for Ableton Live 12: place a stereo source anywhere in the stereo field by panning its left and right channels **independently**, on a visual stage with live particles.
 
+Disclaimer: You dont need this device. You can also do it manually in live by right clicking on the track and selecting "Split Stereo to Mono" and then panning the two mono tracks independently. This device is just a visual interface for that.
+
 <p align="center">
   <a href="https://t0bc.github.io/stereoSplit/"><img src="site/media/stereosplit-hero.gif" width="548" alt="stereoSplit: the position point glides along the stage arc, then the width whiskers narrow and widen"></a>
 </p>
