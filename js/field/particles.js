@@ -27,7 +27,9 @@
         (mean square about -21 dB) is clearly visible.
 BURST  perGrain (default 1) particles per grain, each with its own jitter: one grain every 256 samples is sparse, a
         burst turns the grain stream into a dense cloud around the measured position / correlation.
-OPTS   capacity 512, lifeMs 800, jitter 0.012 (max offset, parameter units), perGrain 1, floorDb -54, bandMix, rng.
+OPTS   capacity 512, lifeMs 800, jitter 0.012 (max offset, parameter units), perGrain 1, floorDb -54, bandMix, rng,
+        highWeight 1 (power factor of the high-band energy in the LEVEL only, e.g. 16 = +12 dB: music has far less
+        energy above 3 kHz, so shakers / hats would otherwise stay small and faint; colour and silence use raw energy).
  API    module.exports = { createPool, levelOf, alphaAt, sizeOf }. Pure code: no Max or drawing calls.
 */
 
@@ -78,6 +80,7 @@ function createPool(opts) {
     var burst = o.perGrain >= 1 ? Math.floor(o.perGrain) : 1;
     var mix = typeof o.bandMix === "function" ? o.bandMix : null;
     var rng = typeof o.rng === "function" ? o.rng : function () { return 0.5; };
+    var highW = o.highWeight > 0 ? o.highWeight : 1;
     var pos = new Float64Array(cap), corr = new Float64Array(cap), jx = new Float64Array(cap), jy = new Float64Array(cap);
     var cr = new Float64Array(cap), cg = new Float64Array(cap), cb = new Float64Array(cap);
     var lvl_ = new Float64Array(cap), ageMs = new Float64Array(cap), life = new Float64Array(cap);  // life 0 = free
@@ -106,7 +109,7 @@ function createPool(opts) {
         if (!(e > SILENCE) || !isFinite(e) || !isFinite(g.pos) || !isFinite(g.corr)) return false;
         scratch.r = scratch.g = scratch.b = 1;
         if (mix) mix(g.eLow, g.eMid, g.eHigh, scratch);
-        var lvl = levelOf(e, floorDb);
+        var lvl = levelOf(g.eLow + g.eMid + highW * g.eHigh, floorDb);
         for (var k = 0; k < burst; k++) put(g, lvl);
         return true;
     }
