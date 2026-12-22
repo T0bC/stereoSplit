@@ -11,3 +11,6 @@ __pycache__/
 
 # HTML UI mockup: private design reference, like the docs
 docs/mockup/
+
+# private docs: symlink into ../m4lDocs (see m4lDocs/README.md)
+/docs
