@@ -14,7 +14,7 @@
           js/field/particle_draw.js   particle dots                js/field/particles.js    particle pool
           js/field/feed.js            buffers -> pool + mono      js/input/mouse.js        gestures -> p, w
           js/input/gestures.js        events -> state + outlet    js/input/info_view.js    help -> Info View
-          js/input/hover_help.js      hover -> help + tooltip
+          js/input/hover_help.js      hover -> help + tooltip  js/field/frame_loop.js   timer poll, hidden view
           js/field/tooltip_draw.js    tooltip plate               js/model/tooltip_model.js tooltip timing
           js/model/pan_model.js       p, w -> channel pans        js/model/mono_detect.js  mono hysteresis
           js/model/grain_reader.js    grain ring decoder          js/model/readout.js      "2L · 25 %" text
@@ -25,10 +25,12 @@
         `position <-50..50>` / `width <-100..100>` out of outlet 1, the patch sets the numboxes, and the numboxes send
         `setPosition` / `setWidth` back, so automation and undo move the view. Values arriving while the mouse holds a
         handle are ignored (no feedback loop); setting state from a message never sends anything out.
+ HIDDEN VIEW: the qmetro keeps sending bang while the device view is not shown, but Max never calls paint() then. After a
+        few unpainted redraw requests bang stops reading the buffers; it resumes after the next paint() (frame_loop.js).
 
  Messages (from the patch):
    buffers <meta> <grains>   bind the meta and grain buffer~ (sent at loadbang)
-   bang                      advance one frame: read the buffers, redraw if needed (driven by a qmetro, ~30 fps)
+   bang                      one frame while visible: read the buffers, redraw if needed (qmetro, ~30 fps)
    theme                     request the theme colours (outlet 0 -> live.colors, replies come back as `<token> r g b a`)
    setPosition <v>           Position parameter value, -50..50       setWidth <v>   Width parameter value, -100..100 %
    setAutoGain <0|1>         Auto Gain parameter value (stored in state, repaints)
@@ -87,6 +89,7 @@ var mGeom = loadModule("js/field", "arc_geom.js");
 var mHit = loadModule("js/field", "hit_test.js");
 var mParticles = loadModule("js/field", "particles.js");
 var mFeed = loadModule("js/field", "feed.js");
+var mLoop = loadModule("js/field", "frame_loop.js");
 var mArcDraw = loadModule("js/field", "arc_draw.js");
 var mPartDraw = loadModule("js/field", "particle_draw.js");
 var mHandleDraw = loadModule("js/field", "handle_draw.js");
@@ -99,7 +102,7 @@ var mTipModel = loadModule("js/model", "tooltip_model.js");
 var mTipDraw = loadModule("js/field", "tooltip_draw.js");
 var mInfoView = loadModule("js/input", "info_view.js");
 var mHover = loadModule("js/input", "hover_help.js");
-var modulesOk = !!(mPrims && mPan && mMono && mReader && mBand && mGeom && mHit && mParticles && mFeed && mArcDraw && mPartDraw && mHandleDraw && mOverlay && mReadout && mMouse && mGest && mHelp && mTipModel && mTipDraw && mInfoView && mHover);
+var modulesOk = !!(mPrims && mPan && mMono && mReader && mBand && mGeom && mHit && mParticles && mFeed && mLoop && mArcDraw && mPartDraw && mHandleDraw && mOverlay && mReadout && mMouse && mGest && mHelp && mTipModel && mTipDraw && mInfoView && mHover);
 if (DEBUG && loadedVia.length > 0) post(tag + ": modules loaded via " + loadedVia.join(", ") + "\n");
 
 var BURST = 1;              // particles per analysis grain (1 = every dot is one real measurement)
@@ -107,7 +110,7 @@ var OUT_PATH = 1;           // the scope always shows the output grains (path 1 
 
 // per-view objects made by the modules (null if a module is missing -> paint shows a hint)
 var pool = null, mono = null, feed = null, gest = null, arcView = null, particleView = null, handleView = null, overlayView = null;
-var tipView = null, hoverHelp = null;
+var tipView = null, hoverHelp = null, frameLoop = null;
 var viewBox = (this && this.box) ? this.box : null;   // this v8ui's own box (Info View attributes); null in tests / browser
 if (modulesOk) {
     pool = mParticles.createPool({ capacity: 2048, lifeMs: 900, jitter: 0.015, perGrain: BURST, highWeight: 16, bandMix: mBand.bandMix, rng: mFeed.seededRng(1) });
@@ -119,6 +122,7 @@ if (modulesOk) {
     particleView = mPartDraw.create(mBand.quantize);
     tipView = mTipDraw.create();
     hoverHelp = mHover.create({ help: mHelp.get, update: function () { return state.update; }, info: mInfoView.create(viewBox), tip: mTipModel.create() });
+    frameLoop = mLoop.create({ feed: feed, tick: hoverHelp.tick, redraw: function () { mgraphics.redraw(); } });
 }
 
 // ---------------------------------------------------------------- state
@@ -135,7 +139,6 @@ var colors = {
 var bufMeta = null;         // Buffer object of the meta buffer, null = not bound
 var bufGrains = null;       // Buffer object of the grain ring, null = not bound
 var state = { p: 0, w: 1, autoGain: 1, update: 0 }; // position and width in the parameter domain -1..1, Auto Gain 0 / 1 (defaults = the parameter defaults), update 1 = newer release
-var lastFrame = 0;          // Date.now() of the previous frame
 var layoutBox = null;       // cached arc layout and the size it was made for
 
 // gesture glue: mouse events -> state + `position` / `width` out of outlet 1 (see js/input/gestures.js)
@@ -210,14 +213,9 @@ function update(v) {
     mgraphics.redraw();
 }
 
-// bang(): one frame from the qmetro: read the analysis, repaint only when something can have changed.
+// bang(): one poll from the qmetro; frame_loop.js reads and repaints only while the view is visible.
 function bang() {
-    var now = Date.now();
-    var dt = lastFrame > 0 ? Math.min(100, Math.max(0, now - lastFrame)) : 0;
-    lastFrame = now;
-    var moved = feed ? feed.update(bufMeta, bufGrains, OUT_PATH, dt) : false;
-    var tipOn = hoverHelp ? hoverHelp.tick(dt) : false;
-    if (moved || tipOn) mgraphics.redraw();
+    if (modulesOk) frameLoop.poll(Date.now(), bufMeta, bufGrains, OUT_PATH);
 }
 
 // onresize(w, h): repaint when the device is resized.
@@ -273,6 +271,7 @@ function palette() {
 // paint(): grid + cone, particles, handles, overlays. A module that failed to load -> hint only.
 function paint() {
     if (!modulesOk) { paintBroken(); return; }
+    frameLoop.painted();
     var g = mgraphics, L = arcLayout(), pal = palette();
     var scene = { p: state.p, w: state.w, mono: mono.isMono(), hot: gest.hot(), autoGain: state.autoGain, gainDb: feed.gainDb(), agHover: gest.overButton(), update: state.update };
     arcView.drawBase(g, L, pal);

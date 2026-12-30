@@ -116,6 +116,23 @@ var res = [];
 for (i = 0; i < 12; i++) res.push(o.feed.update(o.bm, o.bg, 1, 33));
 check(o.mono.isMono() === true && res.filter(Boolean).length === 1, "mono flips once: exactly one repaint: " + res.join(","));
 
+// resume(): the write index is forgotten, grains written meanwhile are not replayed
+o = setup();
+check(typeof o.feed.resume === "function", "resume() exists");
+if (o.feed.resume) {
+    o.feed.resume();                                     // before any frame: harmless
+    o.meta[2] = 8; o.feed.update(o.bm, o.bg, 1, 33);
+    for (s = 8; s < 200; s++) put(o, s, 1, 0.3);
+    o.meta[2] = 200;
+    o.feed.resume();
+    o.feed.update(o.bm, o.bg, 1, 33);
+    check(o.pool.aliveCount() === 0, "resume: no replay of the grains written meanwhile: " + o.pool.aliveCount());
+    for (s = 200; s < 205; s++) put(o, s, 1, 0.3);
+    o.meta[2] = 205;
+    o.feed.update(o.bm, o.bg, 1, 33);
+    check(o.pool.aliveCount() === 5, "resume: following grains counted from the remembered index: " + o.pool.aliveCount());
+}
+
 // seededRng: repeatable numbers in [0, 1)
 var r1 = feedMod.seededRng(7), r2 = feedMod.seededRng(7), a1 = r1(), a2 = r2(), b1 = r1();
 check(a1 === a2 && a1 !== b1 && a1 >= 0 && a1 < 1 && b1 >= 0 && b1 < 1, "seededRng is repeatable and in [0, 1)");

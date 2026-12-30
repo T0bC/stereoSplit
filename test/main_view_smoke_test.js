@@ -11,7 +11,7 @@ load(ROOT + "test/mocks.js");
 load(ROOT + "test/fixtures.js");
 TEST.root = ROOT;
 
-var N_MODULES = 21;   // prims, pan_model, mono_detect, grain_reader, band_mix, arc_geom, hit_test, particles, feed, arc_draw, particle_draw, handle_draw, overlay_draw, readout, mouse, gestures, help_text, tooltip_model, tooltip_draw, info_view, hover_help
+var N_MODULES = 22;   // prims, pan_model, mono_detect, grain_reader, band_mix, arc_geom, hit_test, particles, feed, frame_loop, arc_draw, particle_draw, handle_draw, overlay_draw, readout, mouse, gestures, help_text, tooltip_model, tooltip_draw, info_view, hover_help
 var fails = [], nChecks = 0;
 var notes = [];   // attribute messages sent to this v8ui's own box (Info View): the loader finds it as this.box
 var box = { message: function () { notes.push(Array.prototype.join.call(arguments, "|").substr(0, 40)); } };
@@ -198,7 +198,7 @@ check(mgraphics.cmds.filter(function (c) { return c.indexOf("rectangle ") === 0;
 var redraws = 0; mgraphics.redraw = function () { redraws++; };
 bang(); check(redraws === 1, "bang with living particles repaints");
 Date.now = function () { clock += 1000; return clock; };
-for (i = 0; i < 12; i++) bang();
+for (i = 0; i < 12; i++) { bang(); paint(); }
 redraws = 0; bang(); bang();
 check(pool.aliveCount() === 0 && redraws === 0, "idle bang (no particles, same gain / mono) does not repaint: " + redraws);
 Date.now = function () { clock += 33; return clock; };
@@ -210,7 +210,7 @@ q = at(0, 1); onidle(q.x, q.y); onidle(q.x + 1, q.y);
 check(notes.join(";") === "annotation_name|Position;annotation|Where the stereo image sits, ", "Info View gets the point's help once: " + notes.join(";"));
 repaint();
 check(texts().indexOf("Drag: position \u00b7 Wheel while held: width") < 0, "no tooltip right away");
-for (i = 0; i < 14; i++) bang();
+for (i = 0; i < 14; i++) { bang(); paint(); }
 repaint();
 check(texts().indexOf("Drag: position \u00b7 Wheel while held: width") >= 0, "tooltip after the mouse rested: " + texts().join("|"));
 onclick(q.x, q.y, 1, 0, 0, 0, 0); repaint();
@@ -239,7 +239,7 @@ setWidth(100);
 
 // --- mono input hides the whiskers
 FX.put(5, 0.1); FX.put(6, 0.1); FX.put(7, 0.995);
-for (var i = 0; i < 12; i++) bang();
+for (var i = 0; i < 12; i++) { bang(); paint(); }
 setWidth(100);
 repaint();
 check(mono.isMono() === true && texts().filter(function (t) { return t === "R"; }).length === 1, "mono: no whisker tags (only the corner label R): " + texts().join("|"));

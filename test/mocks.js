@@ -24,6 +24,7 @@ var TEST = {
     posts: [],
     nStrokes: 0,      // strokes issued on any surface (non-triviality check)
     nBlits: 0,        // image blits
+    nPeek: 0,         // Buffer.peek calls (buffer reads)
     colors: {},       // distinct stroke colors seen on any surface
     store: {},
     cache: {},
@@ -108,7 +109,7 @@ function Buffer(name) {
     this.name = name;
     this.framecount = function () { return TEST.store[name].frames; };
     this.channelcount = function () { return TEST.store[name].chans; };
-    this.peek = function (ch, start, n) { return Array.prototype.slice.call(TEST.store[name].d[ch - 1], start, start + n); };
+    this.peek = function (ch, start, n) { TEST.nPeek++; return Array.prototype.slice.call(TEST.store[name].d[ch - 1], start, start + n); };
     this.poke = function (ch, f, v) { TEST.store[name].d[ch - 1][f] = v; };
 }
 

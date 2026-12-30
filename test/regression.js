@@ -51,6 +51,16 @@ function frame() {
     cur.texts.push(c.filter(function (l) { return l.indexOf("show_text ") === 0; }).map(function (l) { return l.substr(10); }));
 }
 
+// shownBang(): one bang of a visible view: Max paints it (else the view counts as hidden). The paint is not recorded:
+// no frame, and the stroke / blit / colour counters stay as they were.
+function shownBang() {
+    bang();
+    var strokes = TEST.nStrokes, blits = TEST.nBlits, seen = TEST.colors;
+    TEST.colors = {};
+    paint();
+    TEST.nStrokes = strokes; TEST.nBlits = blits; TEST.colors = seen;
+}
+
 // finish(name): store the scenario result with summary counters
 function finish(name) {
     // the module-loader info line is checked separately by the runner (not part of the golden)
@@ -155,10 +165,10 @@ run("mono", function () {
     ticking(function () {
         FX.put(5, 0.1); FX.put(6, 0.1); FX.put(7, 0.995);
         frame();
-        for (var i = 0; i < 12; i++) bang();
+        for (var i = 0; i < 12; i++) shownBang();
         frame();
         FX.put(7, 0.5);
-        for (i = 0; i < 6; i++) bang();
+        for (i = 0; i < 6; i++) shownBang();
         frame();
     });
 });
